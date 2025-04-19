@@ -19,6 +19,22 @@ class m250419_162749_create_tabla_genero extends Migration
             'id' => $this->smallInteger(6)->unsigned()->notNull()->append('PRIMARY KEY AUTO_INCREMENT'),
             'genero_nombre' => $this->string(45)->notNull()
         ], $tableOptions);
+
+        $this->insert('{{%genero}}', [
+            'genero_nombre' => 'Masculino',
+        ]);
+
+        $this->insert('{{%genero}}', [
+            'genero_nombre' => 'Femenino',
+        ]);
+
+        $this->insert('{{%genero}}', [
+            'genero_nombre' => 'No binario',
+        ]);
+
+        $this->insert('{{%genero}}', [
+            'genero_nombre' => 'Prefiero no decirlo',
+        ]);
     }
 
     /**

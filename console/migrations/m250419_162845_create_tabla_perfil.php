@@ -19,7 +19,7 @@ class m250419_162845_create_tabla_perfil extends Migration
             'user_id' => $this->integer(11)->notNull()->unsigned(),
             'nombre' => $this->string(60)->notNull(),
             'apellido' => $this->string(60)->notNull(),
-            'fecha_nacimiento' => $this->dateTime()->notNull(),
+            'fecha_nacimiento' => $this->date()->notNull(),
             'genero_id' => $this->smallInteger(6)->notNull()->unsigned(),
             'created_at' => $this->dateTime()->notNull(),
             'updated_at' => $this->dateTime()->notNull()

@@ -20,6 +20,16 @@ class m250419_155359_create_tabla_rol extends Migration
             'rol_nombre' => $this->string(45)->notNull(),
             'rol_valor' => $this->integer(11)->notNull()
         ], $tableOptions);
+
+        $this->insert('{{%rol}}', [
+            'rol_nombre' => 'Usuario',
+            'rol_valor' => 10,
+        ]);
+
+        $this->insert('{{%rol}}', [
+            'rol_nombre' => 'Administrador',
+            'rol_valor' => 20,
+        ]);
     }
 
     /**

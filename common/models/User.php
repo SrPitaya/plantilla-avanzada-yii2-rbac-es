@@ -8,7 +8,17 @@ use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
 use yii\db\Expression;
 use yii\web\IdentityInterface;
+
+use yii\helpers\Url;
+use yii\helpers\Html;
 use yii\helpers\Security;
+use yii\helpers\ArrayHelper;
+
+use backend\models\Rol;
+use backend\models\Estado;
+use backend\models\TipoUsuario;
+
+use frontend\models\Perfil;
 
 /**
  * User model
@@ -59,12 +69,19 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return [
             ['estado_id', 'default', 'value' => self::ESTADO_ACTIVO],
+            [['estado_id'], 'in', 'range' => array_keys($this->getEstadoLista())],
+
             ['rol_id', 'default', 'value' => 1],
+            [['rol_id'], 'in', 'range' => array_keys($this->getRolLista())],
+
             ['tipo_usuario_id', 'default', 'value' => 1],
+            [['tipo_usuario_id'], 'in', 'range' => array_keys($this->getTipoUsuarioLista())],
+
             ['username', 'filter', 'filter' => 'trim'],
             ['username', 'required'],
             ['username', 'unique'],
             ['username', 'string', 'min' => 2, 'max' => 255],
+
             ['email', 'filter', 'filter' => 'trim'],
             ['email', 'required'],
             ['email', 'email'],
@@ -76,7 +93,17 @@ class User extends ActiveRecord implements IdentityInterface
     public function attributeLabels()
     {
         return [
-            /* Sus otras etiquetas de atributo */];
+            /* Sus otras etiquetas de atributo */
+            'rolNombre' => Yii::t('app', 'Rol'),
+            'estadoNombre' => Yii::t('app', 'Estado'),
+            'perfilId' => Yii::t('app', 'Perfil'),
+            'perfilLink' => Yii::t('app', 'Perfil'),
+            'userLink' => Yii::t('app', 'User'),
+            'username' => Yii::t('app', 'User'),
+            'tipoUsuarioNombre' => Yii::t('app', 'Tipo Usuario'),
+            'tipoUsuarioId' => Yii::t('app', 'Tipo Usuario'),
+            'userIdLink' => Yii::t('app', 'ID'),
+        ];
     }
 
     /**
@@ -218,8 +245,138 @@ class User extends ActiveRecord implements IdentityInterface
         $this->verification_token = Yii::$app->security->generateRandomString() . '_' . time();
     }
 
+    /**
+     * relación get rol---------------------------------------------------------------------------
+     *
+     */
+    public function getRol()
+    {
+        return $this->hasOne(Rol::class, ['id' => 'rol_id']);
+        //return $this->hasOne(Rol::className(), ['id' => 'rol_id']); // Classname ya es deprecado asi que se usa solo class
+    }
+    /**
+     * get rol nombre
+     *
+     */
+    public function getRolNombre()
+    {
+        return $this->rol ? $this->rol->rol_nombre : '- sin rol -';
+    }
+    /**
+     * get lista de roles para lista desplegable
+     */
+    public static function getRolLista()
+    {
+        $dropciones = Rol::find()->asArray()->all();
+        return ArrayHelper::map($dropciones, 'id', 'rol_nombre');
+    }
+    /**
+     * relación get estado--------------------------------------------------------------------------
+     *
+     */
+    public function getEstado()
+    {
+        return $this->hasOne(Estado::class, ['id' => 'estado_id']);
+        //return $this->hasOne(Estado::className(), ['id' => 'estado_id']); // Classname ya es deprecado asi que se usa solo class
+    }
+    /**
+     * * get estado nombre
+     *
+     */
+    public function getEstadoNombre()
+    {
+        return $this->estado ? $this->estado->estado_nombre : '- sin estado -';
+    }
+    /**
+     * get lista de estados para lista desplegable
+     */
+    public static function getEstadoLista()
+    {
+        $dropciones = Estado::find()->asArray()->all();
+        return ArrayHelper::map($dropciones, 'id', 'estado_nombre');
+    }
+    /**
+     * relacion get tipo usuario---------------------------------------------------------------------
+     *
+     */
+    public function getTipoUsuario()
+    {
+        return $this->hasOne(TipoUsuario::class, ['id' => 'tipo_usuario_id']);
+        //return $this->hasOne(TipoUsuario::class, ['id' => 'tipo_usuario_id']); // Classname ya es deprecado asi que se usa solo class
+    }
+    /**
+     * get tipo usuario nombre
+     *
+     */
+    public function getTipoUsuarioNombre()
+    {
+        return $this->tipoUsuario ? $this->tipoUsuario->tipo_usuario_nombre : '- sin tipo usuario -';
+    }
+    /**
+     * get lista de tipos de usuario para lista desplegable
+     */
+    public static function getTipoUsuarioLista()
+    {
+        $dropciones = TipoUsuario::find()->asArray()->all();
+        return ArrayHelper::map($dropciones, 'id', 'tipo_usuario_nombre');
+    }
+    /**
+     * get tipo usuario id
+     *
+     */
+    public function getTipoUsuarioId()
+    {
+        return $this->tipoUsuario ? $this->tipoUsuario->id : 'ninguno';
+    }
+    /**
+     * @get Perfil Relación -----------------------------------------------------------------------------------
+     *
+     */
     public function getPerfil()
     {
-        return $this->hasOne(Perfil::className(), ['user_id' => 'id']);
+        return $this->hasOne(Perfil::class, ['user_id' => 'id']);
+        // return $this->hasOne(Perfil::classname, ['user_id' => 'id']); // Classname ya es deprecado asi que se usa solo class
+    }
+
+    /**
+     * @getPerfilId
+     *
+     */
+    public function getPerfilId()
+    {
+        return $this->perfil ? $this->perfil->id : 'ninguno';
+    }
+    /**
+     * @getPerfilLink
+     *
+     */
+
+    public function getPerfilLink()
+    {
+        $url = Url::to(['perfil/view', 'id' => $this->perfilId]);
+        $opciones = [];
+        return Html::a($this->perfil ? 'perfil' : 'ninguno', $url, $opciones);
+    }
+
+    /**
+     * get user id Link------------------------------------------------------------------------------
+     *
+     */
+    public function getUserIdLink()
+    {
+        $url = Url::to(['user/update', 'id' => $this->id]);
+        $opciones = [];
+        return Html::a($this->id, $url, $opciones);
+    }
+    /**
+     * @getUserLink
+     *
+     */
+
+    public function getUserLink()
+    {
+        $url = Url::to(['user/view', 'id' => $this->id]);
+        $opciones = [];
+        return Html::a($this->username, $url, $opciones);
     }
 }
