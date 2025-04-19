@@ -19,7 +19,7 @@ class m250419_070540_create_tabla_tipo_usuario extends Migration
             'id' => $this->smallInteger(6)->notNull()->append('PRIMARY KEY AUTO_INCREMENT'),
             'tipo_usuario_nombre' => $this->string(45)->notNull(),
             'tipo_usuario_valor' => $this->integer(11)->notNull(),
-        ]);
+        ], $tableOptions);
     }
 
     /**

@@ -24,7 +24,7 @@ class m250419_085637_create_tabla_perfil extends Migration
             'genero_id' => $this->smallInteger(6)->notNull()->unsigned(),
             'created_at' => $this->dateTime()->notNull(),
             'updated_at' => $this->dateTime()->notNull()
-        ]);
+        ], $tableOptions);
     }
 
     /**

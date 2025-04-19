@@ -19,7 +19,7 @@ class m250419_070156_create_tabla_estado extends Migration
             'id' => $this->smallInteger(6)->notNull()->append('PRIMARY KEY AUTO_INCREMENT'),
             'estado_nombre' => $this->string(45)->notNull(),
             'estado_valor' => $this->smallInteger(6)->notNull()
-        ]);
+        ], $tableOptions);
     }
 
     /**

@@ -18,7 +18,7 @@ class m250419_070650_create_tabla_genero extends Migration
         $this->createTable('{{%genero}}', [
             'id' => $this->smallInteger(6)->unsigned()->notNull()->append('PRIMARY KEY AUTO_INCREMENT'),
             'genero_nombre' => $this->string(45)->notNull()
-        ]);
+        ], $tableOptions);
     }
 
     /**
