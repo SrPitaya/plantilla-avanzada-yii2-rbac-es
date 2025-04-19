@@ -1,4 +1,5 @@
 <?php
+
 namespace common\models;
 
 use Yii;
@@ -8,6 +9,7 @@ use yii\db\ActiveRecord;
 use yii\db\Expression;
 use yii\web\IdentityInterface;
 use yii\helpers\Security;
+
 /**
  * User model
  *
@@ -74,8 +76,7 @@ class User extends ActiveRecord implements IdentityInterface
     public function attributeLabels()
     {
         return [
-            /* Sus otras etiquetas de atributo */
-        ];
+            /* Sus otras etiquetas de atributo */];
     }
 
     /**
@@ -172,7 +173,7 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return Yii::$app->security->validatePassword($password, $this->password_hash);
     }
-    
+
     /**
      * Genera hash de password a partir de password y la establece en el modelo
      *
@@ -212,9 +213,13 @@ class User extends ActiveRecord implements IdentityInterface
      * Genera un nuevo token de verificación de email
      * dividida en dos líneas para evitar ajuste de línea
      */
-   public function generateEmailVerificationToken()
-   {
-       $this->verification_token = Yii::$app->security->generateRandomString() . '_' . time();
-   }
-   
-} 
+    public function generateEmailVerificationToken()
+    {
+        $this->verification_token = Yii::$app->security->generateRandomString() . '_' . time();
+    }
+
+    public function getPerfil()
+    {
+        return $this->hasOne(Perfil::className(), ['user_id' => 'id']);
+    }
+}
