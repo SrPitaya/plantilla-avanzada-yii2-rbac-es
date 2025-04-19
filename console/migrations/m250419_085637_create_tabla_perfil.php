@@ -9,6 +9,12 @@ class m250419_085637_create_tabla_perfil extends Migration
      */
     public function safeUp()
     {
+
+        $tableOptions = null;
+        if ($this->db->driverName === 'mysql') {
+            $tableOptions = 'CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE=InnoDB';
+        }
+
         $this->createTable('{{%perfil}}', [
             'id' => $this->integer(11)->notNull()->unsigned()->append('PRIMARY KEY AUTO_INCREMENT'),
             'user_id' => $this->integer(11)->notNull()->unsigned(),
