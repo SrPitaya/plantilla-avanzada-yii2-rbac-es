@@ -38,7 +38,7 @@ use frontend\models\Perfil;
  */
 class User extends ActiveRecord implements IdentityInterface
 {
-    const ESTADO_ACTIVO = 1;
+    //const ESTADO_ACTIVO = 1;
 
     public static function tableName()
     {
@@ -68,7 +68,7 @@ class User extends ActiveRecord implements IdentityInterface
     public function rules()
     {
         return [
-            ['estado_id', 'default', 'value' => self::ESTADO_ACTIVO],
+            ['estado_id', 'default', 'value' => ValorHelpers::getEstadoId('Activo')],
             [['estado_id'], 'in', 'range' => array_keys($this->getEstadoLista())],
 
             ['rol_id', 'default', 'value' => 1],
@@ -111,7 +111,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public static function findIdentity($id)
     {
-        return static::findOne(['id' => $id, 'estado_id' => self::ESTADO_ACTIVO]);
+        return static::findOne(['id' => $id, 'estado_id' => ValorHelpers::getEstadoId('Activo')]); //estado_id => self::ESTADO_ACTIVO]);
     }
 
     /**
@@ -129,7 +129,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public static function findByUsername($username)
     {
-        return static::findOne(['username' => $username, 'estado_id' => self::ESTADO_ACTIVO]);
+        return static::findOne(['username' => $username, 'estado_id' => ValorHelpers::getEstadoId('Activo')]); //estado_id => self::ESTADO_ACTIVO]);
     }
 
     /**
@@ -145,7 +145,7 @@ class User extends ActiveRecord implements IdentityInterface
         }
         return static::findOne([
             'password_reset_token' => $token,
-            'estado_id' => self::ESTADO_ACTIVO,
+            'estado_id' => ValorHelpers::getEstadoId('Activo'), //estado_id => self::ESTADO_ACTIVO
         ]);
     }
 
