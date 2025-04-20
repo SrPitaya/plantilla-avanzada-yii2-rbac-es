@@ -21,8 +21,8 @@ class m250419_162845_create_tabla_perfil extends Migration
             'apellido' => $this->string(60)->notNull(),
             'fecha_nacimiento' => $this->date()->notNull(),
             'genero_id' => $this->smallInteger(6)->notNull()->unsigned(),
-            'created_at' => $this->dateTime()->notNull(),
-            'updated_at' => $this->dateTime()->notNull()
+            'created_at' => $this->dateTime(),
+            'updated_at' => $this->dateTime(),
         ], $tableOptions);
 
         // Clave foránea para relación 1:1 con usuario (única)
