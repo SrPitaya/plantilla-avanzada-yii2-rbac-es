@@ -37,34 +37,34 @@ class PermisosHelpers
         }
     }
 
-    public static function userDebeSerPropietario($model_nombre, $model_id)
-    {
-        $userid = Yii::$app->user->identity->id;
-
-        if (!class_exists($model_nombre)) {
-            throw new \Exception("Modelo '$model_nombre' no encontrado.");
-        }
-
-        // Usar Active Record dinámicamente
-        $model = $model_nombre::find()
-            ->where(['id' => $model_id, 'user_id' => $userid])
-            ->one();
-
-        return $model !== null;
-    }
-
     // public static function userDebeSerPropietario($model_nombre, $model_id)
     // {
-    //     $connection = \Yii::$app->db;
     //     $userid = Yii::$app->user->identity->id;
-    //     $sql = "SELECT id FROM $model_nombre WHERE user_id=:userid AND id=:model_id";
-    //     $command = $connection->createCommand($sql);
-    //     $command->bindValue(":userid", $userid);
-    //     $command->bindValue(":model_id", $model_id);
-    //     if ($result = $command->queryOne()) {
-    //         return true;
-    //     } else {
-    //         return false;
+
+    //     if (!class_exists($model_nombre)) {
+    //         throw new \Exception("Modelo '$model_nombre' no encontrado.");
     //     }
+
+    //     // Usar Active Record dinámicamente
+    //     $model = $model_nombre::find()
+    //         ->where(['id' => $model_id, 'user_id' => $userid])
+    //         ->one();
+
+    //     return $model !== null;
     // }
+
+    public static function userDebeSerPropietario($model_nombre, $model_id)
+     {
+        $connection = \Yii::$app->db;
+        $userid = Yii::$app->user->identity->id;
+        $sql = "SELECT id FROM $model_nombre WHERE user_id=:userid AND id=:model_id";
+        $command = $connection->createCommand($sql);
+        $command->bindValue(":userid", $userid);
+        $command->bindValue(":model_id", $model_id);
+        if ($result = $command->queryOne()) {
+            return true;
+        } else{
+            return false;
+        }
+     }
 }

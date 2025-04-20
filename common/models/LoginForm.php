@@ -84,7 +84,7 @@ class LoginForm extends Model
         if (($this->validate()) && PermisosHelpers::requerirMinimoRol('Administrador', $this->getUser()->id)) {
             return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
         } else {
-            throw new NotFoundHttpException('No Pasarás.');
+            throw new NotFoundHttpException('Privilegios insuficientes para acceder a esta sección.');
         }
     }
 }
