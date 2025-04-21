@@ -2,11 +2,14 @@
 
 namespace frontend\controllers;
 
+use Yii;
 use frontend\models\Perfil;
 use frontend\models\search\PerfilSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use common\models\PermisosHelpers;
+use common\models\RegistrosHelpers;
 
 /**
  * PerfilController implements the CRUD actions for Perfil model.
@@ -18,17 +21,27 @@ class PerfilController extends Controller
      */
     public function behaviors()
     {
-        return array_merge(
-            parent::behaviors(),
-            [
-                'verbs' => [
-                    'class' => VerbFilter::className(),
-                    'actions' => [
-                        'delete' => ['POST'],
+        return [
+            'access' => [
+                'class' => \yii\filters\AccessControl::class,
+                'only' => ['index', 'view', 'create', 'update', 'delete'],
+                'rules' => [
+                    [
+                        'actions' => ['index', 'view', 'create', 'update', 'delete'],
+                        'allow' => true,
+                        'roles' => ['@'],
                     ],
+
                 ],
-            ]
-        );
+            ],
+
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['post'],
+                ],
+            ],
+        ];
     }
 
     /**
@@ -38,13 +51,18 @@ class PerfilController extends Controller
      */
     public function actionIndex()
     {
-        $searchModel = new PerfilSearch();
-        $dataProvider = $searchModel->search($this->request->queryParams);
 
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
+
+            return $this->render('view', [
+
+                'model' => $this->findModel($ya_existe),
+
+            ]);
+        } else {
+
+            return $this->redirect(['create']);
+        }
     }
 
     /**
@@ -53,11 +71,19 @@ class PerfilController extends Controller
      * @return string
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionView($id)
+    public function actionView()
     {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
+        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
+
+            return $this->render('view', [
+
+                'model' => $this->findModel($ya_existe),
+
+            ]);
+        } else {
+
+            return $this->redirect(['create']);
+        }
     }
 
     /**
@@ -67,19 +93,28 @@ class PerfilController extends Controller
      */
     public function actionCreate()
     {
-        $model = new Perfil();
+        $model = new Perfil;
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
+        $model->user_id = \Yii::$app->user->identity->id;
+
+        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
+
+            return $this->render('view', [
+
+                'model' => $this->findModel($ya_existe),
+
+            ]);
+        } elseif ($model->load(Yii::$app->request->post()) && $model->save()) {
+
+            return $this->redirect(['view']);
         } else {
-            $model->loadDefaultValues();
-        }
 
-        return $this->render('create', [
-            'model' => $model,
-        ]);
+            return $this->render('create', [
+
+                'model' => $model,
+
+            ]);
+        }
     }
 
     /**
@@ -89,17 +124,25 @@ class PerfilController extends Controller
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionUpdate($id)
+    public function actionUpdate()
     {
-        $model = $this->findModel($id);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($model =  Perfil::find()->where(['user_id' =>
+        Yii::$app->user->identity->id])->one()) {
+
+            if ($model->load(Yii::$app->request->post()) && $model->save()) {
+
+                return $this->redirect(['view']);
+            } else {
+
+                return $this->render('update', [
+                    'model' => $model,
+                ]);
+            }
+        } else {
+
+            throw new NotFoundHttpException('No Existe el Perfil.');
         }
-
-        return $this->render('update', [
-            'model' => $model,
-        ]);
     }
 
     /**
@@ -109,13 +152,14 @@ class PerfilController extends Controller
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
-    public function actionDelete($id)
+    public function actionDelete()
     {
-        $this->findModel($id)->delete();
+        $model =  Perfil::find()->where(['user_id' => Yii::$app->user->identity->id])->one();
 
-        return $this->redirect(['index']);
+        $this->findModel($model->id)->delete();
+
+        return $this->redirect(['site/index']);
     }
-
     /**
      * Finds the Perfil model based on its primary key value.
      * If the model is not found, a 404 HTTP exception will be thrown.
