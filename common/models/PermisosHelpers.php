@@ -36,35 +36,39 @@ class PermisosHelpers
             return false;
         }
     }
-
-    // public static function userDebeSerPropietario($model_nombre, $model_id)
-    // {
-    //     $userid = Yii::$app->user->identity->id;
-
-    //     if (!class_exists($model_nombre)) {
-    //         throw new \Exception("Modelo '$model_nombre' no encontrado.");
-    //     }
-
-    //     // Usar Active Record dinámicamente
-    //     $model = $model_nombre::find()
-    //         ->where(['id' => $model_id, 'user_id' => $userid])
-    //         ->one();
-
-    //     return $model !== null;
-    // }
-
+    
     public static function userDebeSerPropietario($model_nombre, $model_id)
-     {
-        $connection = \Yii::$app->db;
-        $userid = Yii::$app->user->identity->id;
-        $sql = "SELECT id FROM $model_nombre WHERE user_id=:userid AND id=:model_id";
-        $command = $connection->createCommand($sql);
-        $command->bindValue(":userid", $userid);
-        $command->bindValue(":model_id", $model_id);
-        if ($result = $command->queryOne()) {
-            return true;
-        } else{
+    {
+        if (Yii::$app->user->isGuest) {
             return false;
         }
-     }
+
+        // Cambia el namespace a frontend\models
+        $modelo_clase = "frontend\\models\\" . ($model_nombre);
+
+        // Verifica que el modelo exista
+        if (!class_exists($modelo_clase)) {
+            throw new \yii\base\InvalidArgumentException("Modelo '$modelo_clase' no existe");
+        }
+
+        // Busca el registro usando Active Record
+        return $modelo_clase::find()
+            ->where(['user_id' => Yii::$app->user->id, 'id' => $model_id])
+            ->exists();
+    }
+    
+    // public static function userDebeSerPropietario($model_nombre, $model_id)
+    //  {
+    //     $connection = \Yii::$app->db;
+    //     $userid = Yii::$app->user->identity->id;
+    //     $sql = "SELECT id FROM $model_nombre WHERE user_id=:userid AND id=:model_id";
+    //     $command = $connection->createCommand($sql);
+    //     $command->bindValue(":userid", $userid);
+    //     $command->bindValue(":model_id", $model_id);
+    //     if ($result = $command->queryOne()) {
+    //         return true;
+    //     } else{
+    //         return false;
+    //     }
+    //  }
 }
