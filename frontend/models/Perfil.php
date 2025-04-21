@@ -61,10 +61,12 @@ class Perfil extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['user_id', 'nombre', 'apellido', 'fecha_nacimiento', 'genero_id', 'created_at', 'updated_at'], 'required'],
+            [['user_id', 'nombre', 'apellido', 'fecha_nacimiento', 'genero_id'], 'required'],
             [['user_id', 'genero_id'], 'integer'],
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
             [['user_id'], 'unique'],
+
+            [['created_at', 'updated_at'], 'default', 'value' => null],
 
             [['fecha_nacimiento', 'created_at', 'updated_at'], 'safe'],
             [['fecha_nacimiento'], 'date', 'format' => 'Y-m-d'],
@@ -127,8 +129,8 @@ class Perfil extends \yii\db\ActiveRecord
 
     public static function getGeneroLista()
     {
-        $droptions = Genero::find()->asArray()->all();
-        return ArrayHelper::map($droptions, 'id', 'genero_nombre');
+        $dropciones = Genero::find()->asArray()->all();
+        return ArrayHelper::map($dropciones, 'id', 'genero_nombre');
     }
 
     /**
@@ -143,7 +145,7 @@ class Perfil extends \yii\db\ActiveRecord
      */
     public function getUserId()
     {
-        return $this->user ? $this->user->id : 'none';
+        return $this->user ? $this->user->id : 'Ninguno';
     }
 
     /**
