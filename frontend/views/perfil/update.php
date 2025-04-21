@@ -7,7 +7,7 @@ use yii\helpers\Html;
 
 $this->title = 'Actualizar el Perfil de '. $model->user->username; //$model->id;
 $this->params['breadcrumbs'][] = ['label' => 'Perfil', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = ['label' => $model->user->username, 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = 'Actualizar';
 ?>
 <div class="perfil-update">
