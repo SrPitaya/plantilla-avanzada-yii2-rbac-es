@@ -10,7 +10,7 @@ use yii\grid\GridView;
 /** @var frontend\models\search\PerfilSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Perfils';
+$this->title = 'Perfil';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="perfil-index">
@@ -38,7 +38,7 @@ $this->params['breadcrumbs'][] = $this->title;
             //'created_at',
             //'updated_at',
             [
-                'class' => ActionColumn::className(),
+                'class' => ActionColumn::class,
                 'urlCreator' => function ($action, Perfil $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
                  }
