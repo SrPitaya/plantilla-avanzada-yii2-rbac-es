@@ -75,7 +75,7 @@ class Perfil extends \yii\db\ActiveRecord
 
             [['genero_id'], 'exist', 'skipOnError' => true, 'targetClass' => Genero::class, 'targetAttribute' => ['genero_id' => 'id']],
             [['genero_id'], 'in', 'range' => array_keys($this->getGeneroLista())],
-            
+
         ];
     }
 
@@ -167,5 +167,14 @@ class Perfil extends \yii\db\ActiveRecord
         $url = Url::to(['perfil/update', 'id' => $this->id]);
         $opciones = [];
         return Html::a($this->id, $url, $opciones);
+    }
+
+    public function beforeValidate()
+    {
+        if ($this->fecha_nacimiento != null) {
+            $nuevo_formato_fecha = date('Y-m-d', strtotime($this->fecha_nacimiento));
+            $this->fecha_nacimiento = $nuevo_formato_fecha;
+        }
+        return parent::beforeValidate();
     }
 }
