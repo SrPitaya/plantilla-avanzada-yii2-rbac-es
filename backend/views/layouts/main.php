@@ -9,6 +9,7 @@ use yii\bootstrap5\Breadcrumbs;
 use yii\bootstrap5\Html;
 use yii\bootstrap5\Nav;
 use yii\bootstrap5\NavBar;
+use common\models\PermisosHelpers;
 
 AppAsset::register($this);
 ?>
@@ -27,33 +28,59 @@ AppAsset::register($this);
 
 <header>
     <?php
+    // Verificar si el usuario es administrador
+    $es_admin = !Yii::$app->user->isGuest ? PermisosHelpers::requerirMinimoRol('Administrador') : false;
+    
     NavBar::begin([
-        'brandLabel' => Yii::$app->name,
+        'brandLabel' => 'Plantilla Avanzada Yii2 ES' . ($es_admin ? ' <i class="fa fa-cog"></i> Administrador' : ''),
         'brandUrl' => Yii::$app->homeUrl,
         'options' => [
             'class' => 'navbar navbar-expand-md navbar-dark bg-dark fixed-top',
         ],
     ]);
-    $menuItems = [
+    
+    // =============================================
+    // Elementos del menú que se mostrarán a la IZQUIERDA
+    // =============================================
+    $leftItems = [
         ['label' => 'Home', 'url' => ['/site/index']],
     ];
-    if (Yii::$app->user->isGuest) {
-        $menuItems[] = ['label' => 'Login', 'url' => ['/site/login']];
-    }     
-    echo Nav::widget([
-        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
-        'items' => $menuItems,
-    ]);
-    if (Yii::$app->user->isGuest) {
-        echo Html::tag('div',Html::a('Login',['/site/login'],['class' => ['btn btn-link login text-decoration-none']]),['class' => ['d-flex']]);
-    } else {
-        echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
-            . Html::submitButton(
-                'Logout (' . Yii::$app->user->identity->username . ')',
-                ['class' => 'btn btn-link logout text-decoration-none']
-            )
-            . Html::endForm();
+    
+    // Agregar elementos de administración si es admin
+    if ($es_admin) {
+        $leftItems[] = ['label' => 'Usuarios', 'url' => ['/user/index']];
+        $leftItems[] = ['label' => 'Perfiles', 'url' => ['/perfil/index']];
+        $leftItems[] = ['label' => 'Roles', 'url' => ['/rol/index']];
+        $leftItems[] = ['label' => 'Tipos de Usuario', 'url' => ['/tipo-usuario/index']];
+        $leftItems[] = ['label' => 'Estados', 'url' => ['/estado/index']];
     }
+    
+    // =============================================
+    // Elementos del menú que se mostrarán a la DERECHA
+    // =============================================
+    $rightItems = [];
+    if (Yii::$app->user->isGuest) {
+        $rightItems[] = ['label' => 'Login', 'url' => ['/site/login']];
+    } else {
+        $rightItems[] = [
+            'label' => 'Logout (' . Yii::$app->user->identity->username . ')',
+            'url' => ['/site/logout'],
+            'linkOptions' => ['data-method' => 'post']
+        ];
+    }
+    
+    // Primer menú (izquierda)
+    echo Nav::widget([
+        'options' => ['class' => 'navbar-nav'],
+        'items' => $leftItems,
+    ]);
+    
+    // Segundo menú (derecha) - ms-auto empuja a la derecha
+    echo Nav::widget([
+        'options' => ['class' => 'navbar-nav ms-auto'],
+        'items' => $rightItems,
+    ]);
+    
     NavBar::end();
     ?>
 </header>
@@ -61,7 +88,7 @@ AppAsset::register($this);
 <main role="main" class="flex-shrink-0">
     <div class="container">
         <?= Breadcrumbs::widget([
-            'links' => isset($this->params['breadcrumbs']) ? $this->params['breadcrumbs'] : [],
+            'links' => $this->params['breadcrumbs'] ?? [],
         ]) ?>
         <?= Alert::widget() ?>
         <?= $content ?>
@@ -71,7 +98,7 @@ AppAsset::register($this);
 <footer class="footer mt-auto py-3 text-muted">
     <div class="container">
         <p class="float-start">&copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?></p>
-        <p class="float-end"><?= Yii::powered() ?></p>
+        <p class="float-end">Powered by Yii Framework</p>
     </div>
 </footer>
 
