@@ -5,14 +5,15 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var frontend\models\Perfil $model */
 
-$this->title = 'Update Perfil: ' . $model->id;
-$this->params['breadcrumbs'][] = ['label' => 'Perfils', 'url' => ['index']];
+$this->title = 'Actualizar Perfil: ' . $model->id;
+$this->params['breadcrumbs'][] = ['label' => 'Perfiles', 'url' => ['index']];
 $this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
-$this->params['breadcrumbs'][] = 'Update';
+$this->params['breadcrumbs'][] = 'Actualizar';
 ?>
 <div class="perfil-update">
 
     <h1><?= Html::encode($this->title) ?></h1>
+    <h3>Usuario vinculado: <?= $model->userLink ?></h3>
 
     <?= $this->render('_form', [
         'model' => $model,

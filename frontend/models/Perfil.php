@@ -164,7 +164,7 @@ class Perfil extends \yii\db\ActiveRecord
 
     public function getPerfilIdLink()
     {
-        $url = Url::to(['perfil/update', 'id' => $this->id]);
+        $url = Url::to(['perfil/view', 'id' => $this->id]);
         $opciones = [];
         return Html::a($this->id, $url, $opciones);
     }

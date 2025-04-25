@@ -25,7 +25,7 @@ use yii\jui\DatePicker;
 
     <?= $form->field($model, 'apellido') ?>
 
-    <?php echo $form->field($model, 'fecha_nacimiento', ['labelOptions' => ['label' => 'Fecha de nacimiento']])->widget(DatePicker::class, [
+    <?php echo $form->field($model, 'fecha_nacimiento', ['labelOptions' => ['label' => 'Fecha de Nacimiento']])->widget(DatePicker::class, [
             'dateFormat' => 'yyyy-MM-dd',
             'options' => ['class' => 'form-control datepicker-centered', 'placeholder' => 'Seleccione una fecha'],
             'clientOptions' => [
@@ -37,7 +37,7 @@ use yii\jui\DatePicker;
     <?= $form->field($model, 'genero_id', ['labelOptions' => ['label' => 'Género']])->dropDownList(
         Perfil::getGeneroLista(),
         ['prompt' => 'Por Favor Elija Uno']
-    ); ?>
+    ) ?>
 
     <?php // echo $form->field($model, 'created_at') 
     ?>
@@ -46,8 +46,8 @@ use yii\jui\DatePicker;
     ?>
 
     <div class="form-group mt-3">
-        <?= Html::submitButton('Search', ['class' => 'btn btn-primary']) ?>
-        <?= Html::resetButton('Reset', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= Html::submitButton('Buscar', ['class' => 'btn btn-primary']) ?>
+        <?= Html::resetButton('Reiniciar filtro', ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

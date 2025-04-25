@@ -23,7 +23,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <?php if (!Yii::$app->user->isGuest && $mostrar_esta_nav) {
             echo Html::a(
-                'Update',
+                'Actualizar',
                 ['update', 'id' => $model->id],
                 ['class' => 'btn btn-primary']
             );
@@ -31,10 +31,10 @@ $this->params['breadcrumbs'][] = $this->title;
 
 
         <?php if (!Yii::$app->user->isGuest && $mostrar_esta_nav) {
-            echo Html::a('Delete', ['delete', 'id' => $model->id], [
+            echo Html::a('Eliminar', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
-                    'confirm' => Yii::t('app', 'Are you sure you want to delete this item?'),
+                    'confirm' => Yii::t('app', 'Estas seguro de eliminar este Perfil?'),
                     'method' => 'post',
                 ],
             ]);
@@ -46,14 +46,14 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
-            ['attribute'=>'userLink', 'format'=>'raw'],
-            'nombre',
-            'apellido',
-            'fecha_nacimiento',
-            'genero.genero_nombre',
-            'created_at',
-            'updated_at',
-            'id',
+            ['attribute' => 'userLink', 'format' => 'raw', 'label' => 'Usuario'],
+            ['attribute' => 'nombre', 'label' => 'Nombre'],
+            ['attribute' => 'apellido', 'label' => 'Apellido'],
+            ['attribute' => 'fecha_nacimiento', 'label' => 'Fecha de Nacimiento'],
+            ['attribute' => 'genero.genero_nombre', 'label' => 'Género'],
+            ['attribute' => 'created_at', 'label' => 'Fecha de Creación'],
+            ['attribute' => 'updated_at', 'label' => 'Fecha de Actualización'],
+            ['attribute' => 'id', 'label' => 'ID'],
         ],
     ])?>
 
