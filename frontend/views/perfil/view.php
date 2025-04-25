@@ -19,30 +19,55 @@ $this->params['breadcrumbs'][] = $this->title;
     <p>
         <?php
         if (PermisosHelpers::userDebeSerPropietario('perfil', $model->id)) {
-            echo Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']);
+            echo Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']);
         }
         ?>
 
-        <?= Html::a('Delete', ['delete', 'id' => $model->id], [
+        <?php
+        if (PermisosHelpers::requerirMinimoRol('SuperUsuario')) {
+            echo Html::a('Eliminar', ['delete', 'id' => $model->id], [
             'class' => 'btn btn-danger',
             'data' => [
-                'confirm' => Yii::t('app', 'Are you sure to delete this item?'),
+                'confirm' => Yii::t('app', 'Estas seguro de eliminar tu Perfil?'),
                 'method' => 'post',
             ],
-        ]) ?>
+            ]);
+        }
+        ?>
     </p>
 
     <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
             //'id',
-            'user.username',
-            'nombre',
-            'apellido',
-            'fecha_nacimiento',
-            'genero.genero_nombre',
-            'created_at',
-            'updated_at',
+            [
+            'attribute' => 'user.username',
+            'label' => 'Usuario',
+            ],
+            [
+            'attribute' => 'nombre',
+            'label' => 'Nombre',
+            ],
+            [
+            'attribute' => 'apellido',
+            'label' => 'Apellido',
+            ],
+            [
+            'attribute' => 'fecha_nacimiento',
+            'label' => 'Fecha de Nacimiento',
+            ],
+            [
+            'attribute' => 'genero.genero_nombre',
+            'label' => 'Género',
+            ],
+            [
+            'attribute' => 'created_at',
+            'label' => 'Creado el',
+            ],
+            [
+            'attribute' => 'updated_at',
+            'label' => 'Actualizado el',
+            ],
             //'user_id',
         ],
     ]) ?>

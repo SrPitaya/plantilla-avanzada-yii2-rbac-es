@@ -18,7 +18,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Create Perfil', ['create'], ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Crear', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
@@ -29,11 +29,26 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
-            'user_id',
-            'nombre',
-            'apellido',
-            'fecha_nacimiento',
+            [
+                'attribute' => 'id',
+                'label' => 'ID',
+            ],
+            [
+                'attribute' => 'user_id',
+                'label' => 'Usuario',
+            ],
+            [
+                'attribute' => 'nombre',
+                'label' => 'Nombre',
+            ],
+            [
+                'attribute' => 'apellido',
+                'label' => 'Apellido',
+            ],
+            [
+                'attribute' => 'fecha_nacimiento',
+                'label' => 'Fecha de Nacimiento',
+            ],
             //'genero_id',
             //'created_at',
             //'updated_at',

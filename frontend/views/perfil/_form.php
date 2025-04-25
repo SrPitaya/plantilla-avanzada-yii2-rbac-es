@@ -17,7 +17,7 @@ use yii\jui\DatePicker;
 
     <?= $form->field($model, 'apellido')->textInput(['maxlength' => 60]) ?>
 
-    <?php echo $form->field($model, 'fecha_nacimiento')->widget(DatePicker::class, [
+    <?php echo $form->field($model, 'fecha_nacimiento', ['labelOptions' => ['label' => 'Fecha de Nacimiento']])->widget(DatePicker::class, [
             'dateFormat' => 'yyyy-MM-dd',
             'options' => ['class' => 'form-control datepicker-centered', 'placeholder' => 'Seleccione una fecha'],
             'clientOptions' => [
@@ -26,10 +26,10 @@ use yii\jui\DatePicker;
             ]
         ]) ?>
 
-    <?= $form->field($model, 'genero_id')->dropDownList($model->generoLista, ['prompt' => 'Por favor Seleccione Uno']); ?>
+    <?= $form->field($model, 'genero_id',['labelOptions' => ['label' => 'Género']])->dropDownList($model->generoLista, ['prompt' => 'Por favor Seleccione Uno']); ?>
 
     <div class="form-group mt-3">
-        <?= Html::submitButton($model->isNewRecord ? 'Create' : 'Update', ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+        <?= Html::submitButton($model->isNewRecord ? 'Crear' : 'Actualizar', ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
