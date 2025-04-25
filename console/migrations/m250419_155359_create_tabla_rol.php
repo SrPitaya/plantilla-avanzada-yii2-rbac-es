@@ -30,6 +30,12 @@ class m250419_155359_create_tabla_rol extends Migration
             'rol_nombre' => 'Administrador',
             'rol_valor' => 20,
         ]);
+        
+        $this->insert('{{%rol}}', [
+            'rol_nombre' => 'SuperUsuario',
+            'rol_valor' => 30,
+        ]);
+        
     }
 
     /**
