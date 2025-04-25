@@ -16,16 +16,26 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'rol_id')->textInput() ?>
+    <?= $form->field($model, 'rol_id')->dropDownList(
+        $model->rolLista,
+        ['prompt' => 'Por Favor Elija Uno']
+    )->label('Rol'); ?>
 
-    <?= $form->field($model, 'estado_id')->textInput() ?>
+    <?= $form->field($model, 'estado_id')->dropDownList(
+        $model->estadoLista,
+        ['prompt' => 'Por Favor Elija Uno']
+    )->label('Estado'); ?>
 
-    <?= $form->field($model, 'tipo_usuario_id')->textInput() ?>
+    <?= $form->field($model, 'tipo_usuario_id')->dropDownList(
+        $model->tipoUsuarioLista,
+        ['prompt' => 'Por Favor Elija Uno']
+    )->label('Tipo de Usuario'); ?>
 
-    <div class="form-group">
-        <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
+    <div class="form-group mt-3">
+        <?= Html::submitButton(
+            $model->isNewRecord ? 'Create' : 'Update',
+            ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
+        ) ?>
     </div>
-
     <?php ActiveForm::end(); ?>
-
-</div>
+</div

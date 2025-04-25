@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
+use common\models\User;
 
 /** @var yii\web\View $this */
 /** @var backend\models\search\UserSearch $model */
@@ -19,27 +20,41 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'username') ?>
 
-    <?= $form->field($model, 'auth_key') ?>
+    <!-- <?= $form->field($model, 'auth_key') ?>
 
     <?= $form->field($model, 'password_hash') ?>
 
-    <?= $form->field($model, 'password_reset_token') ?>
+    <?= $form->field($model, 'password_reset_token') ?> -->
 
-    <?php // echo $form->field($model, 'email') ?>
+    <?php echo $form->field($model, 'email') 
+    ?>
 
-    <?php // echo $form->field($model, 'rol_id') ?>
+    <?= $form->field($model, 'rol_id')->dropDownList(
+        User::getRolLista(),
+        ['prompt' => 'Por Favor Elija Uno']
+    ); ?>
 
-    <?php // echo $form->field($model, 'estado_id') ?>
+    <?= $form->field($model, 'estado_id')->dropDownList(
+        $model->estadoLista,
+        ['prompt' => 'Por Favor Elija Uno']
+    ); ?>
 
-    <?php // echo $form->field($model, 'tipo_usuario_id') ?>
+    <?= $form->field($model, 'tipo_usuario_id')
+        ->dropDownList(
+            User::getTipoUsuarioLista(),
+            ['prompt' => 'Por Favor Elija Uno']
+        ); ?>
 
-    <?php // echo $form->field($model, 'created_at') ?>
+    <?php // echo $form->field($model, 'created_at') 
+    ?>
 
-    <?php // echo $form->field($model, 'updated_at') ?>
+    <?php // echo $form->field($model, 'updated_at') 
+    ?>
 
-    <?php // echo $form->field($model, 'verification_token') ?>
+    <?php // echo $form->field($model, 'verification_token') 
+    ?>
 
-    <div class="form-group">
+    <div class="form-group mt-3">
         <?= Html::submitButton('Search', ['class' => 'btn btn-primary']) ?>
         <?= Html::resetButton('Reset', ['class' => 'btn btn-outline-secondary']) ?>
     </div>
