@@ -6,7 +6,7 @@ use yii\widgets\DetailView;
 /** @var yii\web\View $this */
 /** @var backend\models\TipoUsuario $model */
 
-$this->title = $model->id;
+$this->title = $model->tipo_usuario_nombre;
 $this->params['breadcrumbs'][] = ['label' => 'Tipo Usuarios', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 \yii\web\YiiAsset::register($this);
@@ -16,11 +16,11 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Update', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('Delete', ['delete', 'id' => $model->id], [
+        <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+        <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
             'class' => 'btn btn-danger',
             'data' => [
-                'confirm' => 'Are you sure you want to delete this item?',
+                'confirm' => 'Estas seguro de Eliminar este Tipo de Usuario?',
                 'method' => 'post',
             ],
         ]) ?>
@@ -29,9 +29,18 @@ $this->params['breadcrumbs'][] = $this->title;
     <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
-            'id',
-            'tipo_usuario_nombre',
-            'tipo_usuario_valor',
+            [
+            'attribute' => 'id',
+            'label' => 'ID',
+            ],
+            [
+            'attribute' => 'tipo_usuario_nombre',
+            'label' => 'Nombre del Tipo de Usuario',
+            ],
+            [
+            'attribute' => 'tipo_usuario_valor',
+            'label' => 'Valor del Tipo de Usuario',
+            ],
         ],
     ]) ?>
 

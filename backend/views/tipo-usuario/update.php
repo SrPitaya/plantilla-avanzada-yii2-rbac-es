@@ -5,10 +5,10 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var backend\models\TipoUsuario $model */
 
-$this->title = 'Update Tipo Usuario: ' . $model->id;
-$this->params['breadcrumbs'][] = ['label' => 'Tipo Usuarios', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
-$this->params['breadcrumbs'][] = 'Update';
+$this->title = 'Actualizar Tipo de Usuario: ' . $model->tipo_usuario_nombre;
+$this->params['breadcrumbs'][] = ['label' => 'Tipo de Usuario', 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label' => $model->tipo_usuario_nombre, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = 'Actualizar';
 ?>
 <div class="tipo-usuario-update">
 

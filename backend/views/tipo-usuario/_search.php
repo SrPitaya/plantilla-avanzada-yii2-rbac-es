@@ -15,15 +15,15 @@ use yii\widgets\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?= $form->field($model, 'id') ?>
+    <?= $form->field($model, 'id')->label('ID') ?>
 
-    <?= $form->field($model, 'tipo_usuario_nombre') ?>
+    <?= $form->field($model, 'tipo_usuario_nombre')->label('Nombre del Tipo de Usuario') ?>
 
-    <?= $form->field($model, 'tipo_usuario_valor') ?>
+    <?= $form->field($model, 'tipo_usuario_valor')->label('Valor del Tipo de Usuario') ?>
 
     <div class="form-group">
-        <?= Html::submitButton('Search', ['class' => 'btn btn-primary']) ?>
-        <?= Html::resetButton('Reset', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= Html::submitButton('Buscar', ['class' => 'btn btn-primary']) ?>
+        <?= Html::resetButton('Reiniciar filtro', ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

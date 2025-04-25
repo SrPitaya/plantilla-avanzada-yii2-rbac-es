@@ -10,7 +10,7 @@ use yii\grid\GridView;
 /** @var backend\models\search\TipoUsuarioSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Tipo Usuarios';
+$this->title = 'Tipos de Usuarios';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="tipo-usuario-index">
@@ -18,7 +18,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Create Tipo Usuario', ['create'], ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Crear Tipo de Usuario', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
@@ -29,11 +29,20 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
-            'tipo_usuario_nombre',
-            'tipo_usuario_valor',
             [
-                'class' => ActionColumn::className(),
+                'attribute' => 'id',
+                'label' => 'ID',
+            ],
+            [
+                'attribute' => 'tipo_usuario_nombre',
+                'label' => 'Nombre del Tipo de Usuario',
+            ],
+            [
+                'attribute' => 'tipo_usuario_valor',
+                'label' => 'Valor del Tipo de Usuario',
+            ],
+            [
+                'class' => ActionColumn::class,
                 'urlCreator' => function ($action, TipoUsuario $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
                  }
