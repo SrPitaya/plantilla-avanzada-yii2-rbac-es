@@ -21,7 +21,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <?= Html::a('Crear usuario', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
-    <div class="accordion" id="accordionSearch">
+    <div class="accordion mb-3" id="accordionSearch">
         <div class="accordion-item">
             <h2 class="accordion-header" id="headingSearch">
                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSearch" aria-expanded="false" aria-controls="collapseSearch">
@@ -40,8 +40,6 @@ $this->params['breadcrumbs'][] = $this->title;
         'dataProvider' => $dataProvider,
         'filterModel' => null,
         'columns' => [
-
-
             //'id',
             ['attribute' => 'userIdLink', 'format' => 'raw', 'label' => 'ID Usuario'],
             ['attribute' => 'userLink', 'format' => 'raw', 'label' => 'Usuario'],

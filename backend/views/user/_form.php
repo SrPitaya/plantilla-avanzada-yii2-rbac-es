@@ -12,9 +12,9 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'username')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'username')->textInput(['maxlength' => true])->label('Nombre de Usuario') ?>
 
-    <?= $form->field($model, 'email')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'email')->textInput(['maxlength' => true])->label('Correo Electrónico') ?>
 
     <?= $form->field($model, 'rol_id')->dropDownList(
         $model->rolLista,
@@ -33,7 +33,7 @@ use yii\widgets\ActiveForm;
 
     <div class="form-group mt-3">
         <?= Html::submitButton(
-            $model->isNewRecord ? 'Create' : 'Update',
+            $model->isNewRecord ? 'Crear' : 'Actualizar',
             ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
         ) ?>
     </div>

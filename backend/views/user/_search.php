@@ -32,18 +32,18 @@ use common\models\User;
     <?= $form->field($model, 'rol_id')->dropDownList(
         User::getRolLista(),
         ['prompt' => 'Por Favor Elija Uno']
-    ); ?>
+    )->label('Rol'); ?>
 
     <?= $form->field($model, 'estado_id')->dropDownList(
         $model->estadoLista,
         ['prompt' => 'Por Favor Elija Uno']
-    ); ?>
+    )->label('Estado'); ?>
 
     <?= $form->field($model, 'tipo_usuario_id')
         ->dropDownList(
             User::getTipoUsuarioLista(),
             ['prompt' => 'Por Favor Elija Uno']
-        ); ?>
+        )->label('Tipo de Usuario'); ?>
 
     <?php // echo $form->field($model, 'created_at') 
     ?>

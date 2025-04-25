@@ -260,7 +260,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public function getRolNombre()
     {
-        return $this->rol ? $this->rol->rol_nombre : '- sin rol -';
+        return $this->rol ? $this->rol->rol_nombre : '- Sin rol -';
     }
     /**
      * get lista de roles para lista desplegable
@@ -285,7 +285,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public function getEstadoNombre()
     {
-        return $this->estado ? $this->estado->estado_nombre : '- sin estado -';
+        return $this->estado ? $this->estado->estado_nombre : '- Sin estado -';
     }
     /**
      * get lista de estados para lista desplegable
@@ -310,7 +310,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public function getTipoUsuarioNombre()
     {
-        return $this->tipoUsuario ? $this->tipoUsuario->tipo_usuario_nombre : '- sin tipo usuario -';
+        return $this->tipoUsuario ? $this->tipoUsuario->tipo_usuario_nombre : '- Sin tipo usuario -';
     }
     /**
      * get lista de tipos de usuario para lista desplegable
@@ -326,7 +326,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public function getTipoUsuarioId()
     {
-        return $this->tipoUsuario ? $this->tipoUsuario->id : 'ninguno';
+        return $this->tipoUsuario ? $this->tipoUsuario->id : 'Ninguno';
     }
     /**
      * @get Perfil Relación -----------------------------------------------------------------------------------
@@ -344,7 +344,7 @@ class User extends ActiveRecord implements IdentityInterface
      */
     public function getPerfilId()
     {
-        return $this->perfil ? $this->perfil->id : 'ninguno';
+        return $this->perfil ? $this->perfil->id : 'Ninguno';
     }
     /**
      * @getPerfilLink
@@ -355,7 +355,7 @@ class User extends ActiveRecord implements IdentityInterface
     {
         $url = Url::to(['perfil/view', 'id' => $this->perfilId]);
         $opciones = [];
-        return Html::a($this->perfil ? 'perfil' : 'ninguno', $url, $opciones);
+        return Html::a($this->perfil ? 'Ver perfil' : 'Ninguno', $url, $opciones);
     }
 
     /**
