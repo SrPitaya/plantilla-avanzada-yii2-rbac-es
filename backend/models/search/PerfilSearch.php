@@ -2,74 +2,126 @@
 
 namespace backend\models\search;
 
+use Yii;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use frontend\models\Perfil;
 
-/**
- * PerfilSearch represents the model behind the search form of `frontend\models\Perfil`.
- */
 class PerfilSearch extends Perfil
 {
-    /**
-     * {@inheritdoc}
-     */
+    public $generoNombre;
+    public $genero_id;
+    public $userId;
+
+
     public function rules()
     {
         return [
-            [['id', 'user_id', 'genero_id'], 'integer'],
-            [['nombre', 'apellido', 'fecha_nacimiento', 'created_at', 'updated_at'], 'safe'],
+
+            [['id', 'genero_id'], 'integer'],
+            [['nombre', 'apellido', 'fecha_nacimiento', 'generoNombre', 'userId'], 'safe'],
+
         ];
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
-    public function scenarios()
+
+    public function attributeLabels()
     {
-        // bypass scenarios() implementation in the parent class
-        return Model::scenarios();
+        return [
+            'genero_id' => 'Genero',
+        ];
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     * @param string|null $formName Form name to be used into `->load()` method.
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params, $formName = null)
+    public function search($params)
     {
         $query = Perfil::find();
-
-        // add conditions that should always apply here
-
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
         ]);
 
-        $this->load($params, $formName);
+        $dataProvider->setSort([
+            'attributes' => [
+                'id',
+                'nombre',
+                'apellido',
+                'fecha_nacimiento',
+                'generoNombre' => [
+                    'asc' => ['genero.genero_nombre' => SORT_ASC],
+                    'desc' => ['genero.genero_nombre' => SORT_DESC],
+                    'label' => 'Genero'
+                ],
+                'perfilIdLink' => [
+                    'asc' => ['perfil.id' => SORT_ASC],
+                    'desc' => ['perfil.id' => SORT_DESC],
+                    'label' => 'ID'
+                ],
+                'userLink' => [
+                    'asc' => ['user.username' => SORT_ASC],
+                    'desc' => ['user.username' => SORT_DESC],
+                    'label' => 'User'
+                ],
+            ]
+        ]);
 
-        if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
+        if (!($this->load($params) && $this->validate())) {
+
+            $query->joinWith(['genero'])
+                ->joinWith(['user']);
+
             return $dataProvider;
         }
 
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'id' => $this->id,
-            'user_id' => $this->user_id,
-            'fecha_nacimiento' => $this->fecha_nacimiento,
-            'genero_id' => $this->genero_id,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
-        ]);
+        $this->addSearchParameter($query, 'id');
+        $this->addSearchParameter($query, 'nombre', true);
+        $this->addSearchParameter($query, 'apellido', true);
+        $this->addSearchParameter($query, 'fecha_nacimiento');
+        $this->addSearchParameter($query, 'genero_id');
+        $this->addSearchParameter($query, 'created_at');
+        $this->addSearchParameter($query, 'updated_at');
+        $this->addSearchParameter($query, 'user_id');
 
-        $query->andFilterWhere(['like', 'nombre', $this->nombre])
-            ->andFilterWhere(['like', 'apellido', $this->apellido]);
+        // filter by genero nombre
+
+        $query->joinWith(['genero' => function ($q) {
+
+            $q->andFilterWhere(['=', 'genero.genero_nombre', $this->generoNombre]);
+        }])
+
+            // filtrar por usuario
+
+            ->joinWith(['user' => function ($q) {
+
+                $q->andFilterWhere(['=', 'user.id', $this->user]);
+            }]);
 
         return $dataProvider;
+    }
+
+
+    protected function addSearchParameter($query, $attribute, $partialMatch = false)
+    {
+        if (($pos = strrpos($attribute, '.')) !== false) {
+            $modelAttribute = substr($attribute, $pos + 1);
+        } else {
+            $modelAttribute = $attribute;
+        }
+
+        $value = $this->$modelAttribute;
+
+        // Verificación más robusta para valores null o vacíos
+        if ($value === null || $value === '') {
+            return;
+        }
+        
+        $attribute = "perfil.$attribute";
+
+        if ($partialMatch) {
+            $query->andWhere(['like', $attribute, $value]);
+        } else {
+            $query->andWhere([$attribute => $value]);
+        }
     }
 }
