@@ -10,7 +10,7 @@ use yii\grid\GridView;
 /** @var backend\models\search\RolSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Rols';
+$this->title = 'Roles';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="rol-index">
@@ -18,7 +18,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Create Rol', ['create'], ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Crear Rol', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
     <?php // echo $this->render('_search', ['model' => $searchModel]); ?>
@@ -29,11 +29,20 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
-            'rol_nombre',
-            'rol_valor',
             [
-                'class' => ActionColumn::className(),
+                'attribute' => 'id',
+                'label' => 'ID',
+            ],
+            [
+                'attribute' => 'rol_nombre',
+                'label' => 'Nombre del Rol',
+            ],
+            [
+                'attribute' => 'rol_valor',
+                'label' => 'Valor del Rol',
+            ],
+            [
+                'class' => ActionColumn::class,
                 'urlCreator' => function ($action, Rol $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
                  }

@@ -12,12 +12,15 @@ use yii\widgets\ActiveForm;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'rol_nombre')->textInput(['maxlength' => true]) ?>
+    <?= $form->field($model, 'rol_nombre', ['labelOptions' => ['label' => 'Nombre del Rol']])->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'rol_valor')->textInput() ?>
+    <?= $form->field($model, 'rol_valor', ['labelOptions' => ['label' => 'Valor del Rol']])->textInput() ?>
 
-    <div class="form-group">
-        <?= Html::submitButton('Save', ['class' => 'btn btn-success']) ?>
+    <div class="form-group mt-3">
+        <?= Html::submitButton(
+            $model->isNewRecord ? 'Crear' : 'Actualizar',
+            ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
+        ) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

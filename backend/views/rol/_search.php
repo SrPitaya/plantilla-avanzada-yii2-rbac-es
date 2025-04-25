@@ -17,13 +17,13 @@ use yii\widgets\ActiveForm;
 
     <?= $form->field($model, 'id') ?>
 
-    <?= $form->field($model, 'rol_nombre') ?>
+    <?= $form->field($model, 'rol_nombre', ['labelOptions' => ['label' => 'Nombre del Rol']]) ?>
 
-    <?= $form->field($model, 'rol_valor') ?>
+    <?= $form->field($model, 'rol_valor', ['labelOptions' => ['label' => 'Valor del Rol']]) ?>
 
-    <div class="form-group">
-        <?= Html::submitButton('Search', ['class' => 'btn btn-primary']) ?>
-        <?= Html::resetButton('Reset', ['class' => 'btn btn-outline-secondary']) ?>
+    <div class="form-group mt-3">
+        <?= Html::submitButton('Buscar', ['class' => 'btn btn-primary']) ?>
+        <?= Html::resetButton('Reiniciar filtro', ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
