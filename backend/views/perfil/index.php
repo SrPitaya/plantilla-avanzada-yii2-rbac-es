@@ -17,9 +17,11 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <h1><?= Html::encode($this->title) ?></h1>
 
-    <!-- <p>
-        <?= Html::a('Crear perfil', ['create'], ['class' => 'btn btn-success']) ?>
-    </p> -->
+
+    <?php
+        // <?= Html::a('Crear perfil', ['create'], ['class' => 'btn btn-success']) ?>
+
+
 
     <div class="accordion mb-4" id="accordionSearch">
         <div class="accordion-item">

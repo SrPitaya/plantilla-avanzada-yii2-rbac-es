@@ -14,7 +14,7 @@ use yii\jui\DatePicker;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <!-- <?= $form->field($model, 'user_id')->textInput() ?> -->
+    <?php // echo $form->field($model, 'user_id')->textInput() ?>
 
     <?= $form->field($model, 'nombre')->textInput(['maxlength' => true]) ?>
 
@@ -34,9 +34,9 @@ use yii\jui\DatePicker;
         ['prompt' => 'Por Favor Elija Uno']
     ) ?>
 
-    <!-- <?= $form->field($model, 'created_at')->textInput() ?>
+    <?php //echo $form->field($model, 'created_at')->textInput() ?>
 
-    <?= $form->field($model, 'updated_at')->textInput() ?> -->
+    <?php //echo $form->field($model, 'updated_at')->textInput() ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(

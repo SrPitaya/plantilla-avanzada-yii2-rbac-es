@@ -17,9 +17,9 @@ use yii\jui\DatePicker;
         'method' => 'get',
     ]); ?>
 
-    <!-- <?= $form->field($model, 'id') ?>
+    <?php // echo $form->field($model, 'id'); ?>
 
-    <?= $form->field($model, 'user_id') ?> -->
+    <?php // echo $form->field($model, 'user_id'); ?>
 
     <?= $form->field($model, 'nombre') ?>
 
