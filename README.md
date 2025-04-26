@@ -6,21 +6,6 @@
     <br>
 </p>
 
-<style>s
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-@keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-}
-@keyframes slideIn {
-    from { transform: translateX(-100%); opacity: 0; }
-    to { transform: translateX(0); opacity: 1; }
-}
-</style>
-
 # 📖 Descripción
 
 Se usó como base **La Plantilla Avanzada de Proyecto Yii2** — un esqueleto potente para aplicaciones web complejas de múltiples niveles [Yii2 Framework](https://www.yiiframework.com/).
@@ -142,18 +127,10 @@ Con esto listo, prueba diferentes configuraciones y verifica que todo funcione c
 
 Recuerda: este proyecto puedes **destruirlo, modificarlo y adaptarlo** a tu estilo, pero seguirá siendo **una base sólida** para continuar con tu modelo de negocios y generar...
 
-<div style="text-align: center; font-size: 34px; font-weight: bold; color: #27ae60; margin: 40px 0; animation: pulse 2s infinite;">
-  💸 ¡CASH! 💸<br>
+<p align="center" style="font-size: 20px; font-weight: bold; color:rgb(255, 255, 255);">
+    💸 ¡CASH! 💸<br>
   🤑🤑🤑🤑🤑🤑
-</div>
-
-<style>
-@keyframes pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.1); }
-  100% { transform: scale(1); }
-}
-</style>
+</p>
 
 Si te sirvió, ¡déja una estrella ⭐ y compartelo!
 
