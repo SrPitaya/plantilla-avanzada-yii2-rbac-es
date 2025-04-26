@@ -13,6 +13,10 @@ $this->title = 'Login';
     <div class="mt-5 offset-lg-3 col-lg-6">
         <h1><?= Html::encode($this->title) ?></h1>
 
+        <p>
+        <?= Html::a('Ir al frontend', 'http://localhost/plantilla-avanzada-yii2-rbac-es/frontend/web/index.php?r=site/index', ['class' => 'btn btn-link']) ?>
+        </p>
+
         <p>Please fill out the following fields to login:</p>
 
         <?php $form = ActiveForm::begin(['id' => 'login-form']); ?>

@@ -43,7 +43,7 @@ AppAsset::register($this);
     // Elementos del menú que se mostrarán a la IZQUIERDA
     // =============================================
     $leftItems = [
-        ['label' => 'Home', 'url' => ['/site/index']],
+        ['label' => 'Inicio', 'url' => ['/site/index']],
     ];
     
     // Agregar elementos de administración si es admin

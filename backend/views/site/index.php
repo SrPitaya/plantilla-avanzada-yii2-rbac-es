@@ -20,6 +20,8 @@ $es_admin = PermisosHelpers::requerirMinimoRol('Administrador');
             <p class="lead fs-4">
                 Gestión completa de usuarios, roles y configuración del sistema
             </p>
+
+
             
             <?php if (!Yii::$app->user->isGuest && $es_admin): ?>
                 <div class="d-grid gap-2 d-sm-flex justify-content-sm-center mt-4">
@@ -193,16 +195,16 @@ $es_admin = PermisosHelpers::requerirMinimoRol('Administrador');
         <div class="col-lg-4 col-md-6">
             <div class="card h-100 shadow-sm">
                 <div class="card-header bg-secondary text-white">
-                    <i class="bi bi-activity me-2"></i> Registros de Actividad
+                    <i class="bi bi-activity me-2"></i> Frontend
                 </div>
                 <div class="card-body">
                     <p class="card-text">
-                        Revise los registros de actividad del sistema. Monitoree acciones 
-                        importantes realizadas por los usuarios.
+                        Acceda al frontend de la aplicación para ver la interfaz de usuario. 
+                        Aquí podrá interactuar con las funcionalidades del sistema.
                     </p>
                     <?php if (!Yii::$app->user->isGuest && $es_admin): ?>
-                        <?= Html::a('Ver Registros <i class="bi bi-arrow-right ms-1"></i>', 
-                            ['log/index'], 
+                        <?= Html::a('Ir al Frontend <i class="bi bi-arrow-right ms-1"></i>', 
+                            'http://localhost/plantilla-avanzada-yii2-rbac-es/frontend/web/index.php?r=site/index', 
                             ['class' => 'btn btn-outline-secondary stretched-link']
                         ) ?>
                     <?php endif; ?>
