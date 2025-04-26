@@ -16,9 +16,9 @@ use common\models\User;
         'method' => 'get',
     ]); ?>
 
-    <?= $form->field($model, 'id') ?>
+    <?= $form->field($model, 'id')->label('ID') ?>
 
-    <?= $form->field($model, 'username') ?>
+    <?= $form->field($model, 'username')->label('Nombre de Usuario') ?>
 
     <!-- <?= $form->field($model, 'auth_key') ?>
 
@@ -26,8 +26,7 @@ use common\models\User;
 
     <?= $form->field($model, 'password_reset_token') ?> -->
 
-    <?php echo $form->field($model, 'email') 
-    ?>
+    <?= $form->field($model, 'email')->label('Correo Electrónico') ?>
 
     <?= $form->field($model, 'rol_id')->dropDownList(
         User::getRolLista(),
