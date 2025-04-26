@@ -1,60 +1,163 @@
-<p align="center">
+<p align="center" style="animation: fadeIn 2s;">
     <a href="https://github.com/yiisoft" target="_blank">
-        <img src="https://avatars0.githubusercontent.com/u/993323" height="100px">
+        <img src="https://avatars0.githubusercontent.com/u/993323" height="100px" style="animation: bounce 2s infinite;">
     </a>
-    <h1 align="center">Yii 2 Advanced Project Template</h1>
+    <h1 align="center" style="animation: slideIn 1.5s;">🌱 Plantilla Avanzada Yii2 RBAC ES 🚀</h1>
     <br>
 </p>
 
-Yii 2 Advanced Project Template is a skeleton [Yii 2](https://www.yiiframework.com/) application best for
-developing complex Web applications with multiple tiers.
+<style>s
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+@keyframes slideIn {
+    from { transform: translateX(-100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+</style>
 
-The template includes three tiers: front end, back end, and console, each of which
-is a separate Yii application.
+# 📖 Descripción
 
-The template is designed to work in a team development environment. It supports
-deploying the application in different environments.
+Se usó como base **La Plantilla Avanzada de Proyecto Yii2** — un esqueleto potente para aplicaciones web complejas de múltiples niveles [Yii2 Framework](https://www.yiiframework.com/).
 
-Documentation is at [docs/guide/README.md](docs/guide/README.md).
+[![Última versión estable](https://img.shields.io/packagist/v/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
+[![Total de descargas](https://img.shields.io/packagist/dt/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
+[![Build Status](https://github.com/yiisoft/yii2-app-advanced/workflows/build/badge.svg)](https://github.com/yiisoft/yii2-app-advanced/actions?query=workflow%3Abuild)
 
-[![Latest Stable Version](https://img.shields.io/packagist/v/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
-[![Total Downloads](https://img.shields.io/packagist/dt/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
-[![build](https://github.com/yiisoft/yii2-app-advanced/workflows/build/badge.svg)](https://github.com/yiisoft/yii2-app-advanced/actions?query=workflow%3Abuild)
+Pero esta version está personalizada por **SrPitaya** incluye un sistema de **Control de Acceso basado en Roles (RBAC)**, inspirado sino es que copiado del libro  **["Yii2 Para Principiantes"](https://leanpub.com/yii2paraprincipiantes)** — traducción al español realizada por **Víctor Hugo García** del original de **Bill Keck**. ¡Muchas gracias a ellos 2! 🙌
 
-DIRECTORY STRUCTURE
--------------------
+# 🗂️ Estructura del Proyecto
 
+El proyecto está organizado en tres secciones principales:
+
+- **Frontend** 🌐: Carita bonita del sitio web (lo que ve el usuario).
+- **Backend** 🔧: Área secreta de administración (donde pasa la magia de verdad).
+- **Consola** 🖥️: Aplicaciones de línea de comandos (las migraciones iniciales viven aquí).
+
+# ✨ Características Principales
+
+- 🔐 Sistema RBAC para gestionar usuarios, roles y permisos.
+- 🤝 Ideal para entornos de desarrollo en equipo
+
+# 📚 Documentación de la Plantilla Avanzada Base
+
+Consulta la guía oficial en [docs/guide/README.md](docs/guide/README.md).  
+(La verdad yo no la leí pero tu si deberias 😜)
+
+# 🔧 Herramientas Usadas (¡y que te recomiendo usar!)
+
+- PHP **8.3.14** 🐘
+- MySQL **9.1.0** 🐬
+- Composer **2.8.6** 📦
+- Base de datos con **utf8mb4_unicode_ci**
+- Wampserver **3.3.7**
+
+> *Puedes usar otras versiones o herramientas... pero no me hago responsable si no te funciona nada jajaja*
+
+# 🚀 Instalación Local Paso a Paso
+
+**Si usas Wampserver**, abre tu terminal favorita (Git Bash recomendado 💻) o entra directo desde tu Explorador de Archivos:
+
+```bash
+cd /c/wamp64/www
 ```
-common
-    config/              contains shared configurations
-    mail/                contains view files for e-mails
-    models/              contains model classes used in both backend and frontend
-    tests/               contains tests for common classes    
-console
-    config/              contains console configurations
-    controllers/         contains console controllers (commands)
-    migrations/          contains database migrations
-    models/              contains console-specific model classes
-    runtime/             contains files generated during runtime
-backend
-    assets/              contains application assets such as JavaScript and CSS
-    config/              contains backend configurations
-    controllers/         contains Web controller classes
-    models/              contains backend-specific model classes
-    runtime/             contains files generated during runtime
-    tests/               contains tests for backend application    
-    views/               contains view files for the Web application
-    web/                 contains the entry script and Web resources
-frontend
-    assets/              contains application assets such as JavaScript and CSS
-    config/              contains frontend configurations
-    controllers/         contains Web controller classes
-    models/              contains frontend-specific model classes
-    runtime/             contains files generated during runtime
-    tests/               contains tests for frontend application
-    views/               contains view files for the Web application
-    web/                 contains the entry script and Web resources
-    widgets/             contains frontend widgets
-vendor/                  contains dependent 3rd-party packages
-environments/            contains environment-based overrides
+
+Clona este proyecto:
+
+```bash
+git clone https://github.com/tu-usuario/tu-repositorio.git
 ```
+
+Una vez clonado, mete este comando:
+
+```bash
+composer install
+```
+
+✅ **Crea tu base de datos** (de preferencia llámala `yiirbaces`)  
+✅ **Usa la collation** `utf8mb4_unicode_ci` (la misma que yo usé, no inventes).
+
+Ya con la DB y el proyecto en su sitio, **inicializa la aplicación**:
+
+```bash
+php init
+```
+
+Selecciona `0` ➡️ "Desarrollo" cuando te pregunte el entorno.
+
+Ahora, configura tu conexión a la base de datos en el archivo `common/config/main-local.php`, así:
+
+```php
+'db' => [
+    'class' => \yii\db\Connection::class,
+    'dsn' => 'mysql:host=localhost;dbname=yiirbaces',
+    'username' => 'tuusername',
+    'password' => 'tupassword',
+    'charset' => 'utf8mb4',
+],
+```
+
+🛠️ Luego viene el momento de la verdad: ejecuta las migraciones:
+
+```bash
+php yii migrate
+```
+
+# 🌐 Acceso en el Navegador
+
+Si todo ha salido bien (y **encendiste Wampserver**, ¡no olvides prenderlo, por favor!), ahora puedes acceder a tu aplicación en el navegador:
+
+- **Frontend**:
+    ```bash
+    http://localhost/yiirbac258B/frontend/web/index.php
+    ```
+
+- **Backend**:
+    ```bash
+    http://localhost/yiirbac258B/backend/web/index.php
+    ```
+
+### 🔑 Configuración de Usuarios
+
+Una vez dentro, **Registra usuarios** directo del sistema y modifica directamente sus roles, estados y tipos directamente desde tu administrador de base de datos (en **HeidiSQL**, **Workbench**, **PHPMyAdmin** o donde quieras te otorgo el libre albedrio).
+
+#### Ejemplo:
+- Crea un usuario **root** con el siguiente setup:
+  - **Rol**: SuperUsuario
+  - **Estado**: Activo
+  - **Tipo Usuario**:  Pago
+
+Con este usuario, podrás acceder a todas las áreas y hacer pruebas sin restricciones
+
+### 💡 ¡Ahora, a Testear!
+
+Con esto listo, prueba diferentes configuraciones y verifica que todo funcione como esperas.
+
+# ✍️ Nota Final 
+
+Recuerda: este proyecto puedes **destruirlo, modificarlo y adaptarlo** a tu estilo, pero seguirá siendo **una base sólida** para continuar con tu modelo de negocios y generar...
+
+<div style="text-align: center; font-size: 34px; font-weight: bold; color: #27ae60; margin: 40px 0; animation: pulse 2s infinite;">
+  💸 ¡CASH! 💸<br>
+  🤑🤑🤑🤑🤑🤑
+</div>
+
+<style>
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+</style>
+
+Si te sirvió, ¡déja una estrella ⭐ y compartelo!
+
+
+<p align="center" style="font-size: 20px; font-weight: bold; color:rgb(255, 255, 255);">
+  Hecho con ❤️ y dedicación para la comunidad Yii2 en español
+</p>
