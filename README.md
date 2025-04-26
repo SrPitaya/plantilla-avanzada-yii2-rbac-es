@@ -50,7 +50,7 @@ cd /c/wamp64/www
 Clona este proyecto:
 
 ```bash
-git clone https://github.com/tu-usuario/tu-repositorio.git
+git clone https://github.com/SrPitaya/plantilla-avanzada-yii2-rbac-es.git
 ```
 
 Una vez clonado, mete este comando:
