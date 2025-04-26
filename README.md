@@ -29,11 +29,6 @@ El proyecto está organizado en tres secciones principales:
 - 🔐 Sistema RBAC para gestionar usuarios, roles y permisos.
 - 🤝 Ideal para entornos de desarrollo en equipo
 
-# 📚 Documentación de la Plantilla Avanzada Base
-
-Consulta la guía oficial en [docs/guide/README.md](docs/guide/README.md).  
-(La verdad yo no la leí pero tu si deberias 😜)
-
 # 🔧 Herramientas Usadas (¡y que te recomiendo usar!)
 
 - PHP **8.3.14** 🐘
