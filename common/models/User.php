@@ -2,6 +2,7 @@
 
 namespace common\models;
 
+use common\models\query\UserQuery;
 use common\rbac\AuthItem;
 use Yii;
 use yii\base\NotSupportedException;
@@ -35,6 +36,11 @@ class User extends ActiveRecord implements IdentityInterface
     public static function tableName(): string
     {
         return '{{%user}}';
+    }
+
+    public static function find(): UserQuery
+    {
+        return new UserQuery(static::class);
     }
 
     public function behaviors(): array
@@ -189,24 +195,43 @@ class User extends ActiveRecord implements IdentityInterface
         return $this->hasOne(Perfil::class, ['user_id' => 'id']);
     }
 
+    public function getAuthAssignments(): ActiveQuery
+    {
+        return $this->hasMany(AuthAssignment::class, ['user_id' => 'id']);
+    }
+
+    /**
+     * Obtiene el rol principal aprovechando la relación precargada `authAssignments`
+     * para evitar consultas N+1 en GridView; cae a `authManager` solo si no fue precargada.
+     */
     public function getPrimaryRoleName(): ?string
     {
-        if ($this->id === null || Yii::$app->authManager === null) {
+        if ($this->id === null) {
             return null;
         }
 
-        $roles = Yii::$app->authManager->getRolesByUser($this->id);
-        if (empty($roles)) {
+        if ($this->isRelationPopulated('authAssignments')) {
+            $roleNames = array_map(
+                static fn (AuthAssignment $a): string => $a->item_name,
+                $this->authAssignments
+            );
+        } elseif (Yii::$app->authManager !== null) {
+            $roleNames = array_keys(Yii::$app->authManager->getRolesByUser($this->id));
+        } else {
+            return null;
+        }
+
+        if (empty($roleNames)) {
             return null;
         }
 
         foreach ([AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_OPERADOR] as $priority) {
-            if (isset($roles[$priority])) {
+            if (in_array($priority, $roleNames, true)) {
                 return $priority;
             }
         }
 
-        return array_key_first($roles);
+        return $roleNames[0];
     }
 
     public function getPrimaryRoleLabel(): string

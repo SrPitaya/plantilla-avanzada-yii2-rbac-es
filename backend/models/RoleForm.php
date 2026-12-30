@@ -3,15 +3,14 @@
 namespace backend\models;
 
 use common\rbac\AuthItem;
+use common\services\RbacService;
 use Yii;
 use yii\base\Model;
-use yii\helpers\Inflector;
 use yii\rbac\Role;
 
 /**
- * Form Model amigable para crear y editar Roles con checkboxes sobre `yii\rbac\DbManager`.
- * El cliente escribe un nombre legible (ej. "Cajero") y marca permisos en español;
- * internamente el slug y las relaciones en `auth_item` / `auth_item_child` se gestionan solos.
+ * Form Model delgado para crear y editar Roles con checkboxes.
+ * Valida la entrada y delega toda la gestión de `DbManager` en `RbacService`.
  */
 class RoleForm extends Model
 {
@@ -23,24 +22,22 @@ class RoleForm extends Model
     public $permissions = [];
 
     private ?Role $_role = null;
+    private RbacService $_rbacService;
 
-    public function __construct(?Role $role = null, array $config = [])
+    public function __construct(?Role $role = null, ?RbacService $rbacService = null, array $config = [])
     {
         $this->_role = $role;
+        $this->_rbacService = $rbacService ?? new RbacService();
 
         if ($role === null) {
             $this->scenario = self::SCENARIO_CREATE;
             $this->permissions = [AuthItem::PERM_ACCESS_BACKEND];
         } else {
             $this->scenario = self::SCENARIO_UPDATE;
-            $this->label = is_array($role->data) && !empty($role->data['label'])
-                ? (string) $role->data['label']
-                : $role->name;
+            $this->label = AuthItem::getRoleLabel($role->name);
             $this->description = (string) $role->description;
-            $this->permissions = array_keys(Yii::$app->authManager->getPermissionsByRole($role->name));
-            // Conservar solo permisos asignables en checkboxes (excluir permisos internos como manageOwnPerfil)
-            $allowed = array_keys(AuthItem::assignablePermissions());
-            $this->permissions = array_values(array_intersect($this->permissions, $allowed));
+            $current = array_keys(Yii::$app->authManager->getPermissionsByRole($role->name));
+            $this->permissions = array_values(array_intersect($current, array_keys(AuthItem::assignablePermissions())));
         }
 
         parent::__construct($config);
@@ -109,60 +106,18 @@ class RoleForm extends Model
             return false;
         }
 
-        $auth = Yii::$app->authManager;
+        try {
+            $this->_role = $this->_rbacService->saveRole(
+                $this->_role,
+                (string) $this->label,
+                (string) $this->description,
+                (array) $this->permissions
+            );
 
-        if ($this->_role !== null && in_array($this->_role->name, AuthItem::protectedRoles(), true)) {
-            $this->addError('label', 'El rol de Super Administrador está protegido y no puede modificarse.');
+            return true;
+        } catch (\DomainException $e) {
+            $this->addError('label', $e->getMessage());
             return false;
         }
-
-        // Si marca algún permiso administrativo, garantizar acceso al panel
-        $selected = array_values(array_unique((array) $this->permissions));
-        if (!empty($selected) && !in_array(AuthItem::PERM_ACCESS_BACKEND, $selected, true)) {
-            $selected[] = AuthItem::PERM_ACCESS_BACKEND;
-        }
-
-        if ($this->_role === null) {
-            $slug = $this->generateUniqueSlug((string) $this->label);
-            $role = $auth->createRole($slug);
-            $role->description = (string) $this->description;
-            $role->data = ['label' => (string) $this->label];
-            $auth->add($role);
-            $this->_role = $role;
-        } else {
-            $role = $this->_role;
-            $role->description = (string) $this->description;
-            $role->data = ['label' => (string) $this->label];
-            $auth->update($role->name, $role);
-            $auth->removeChildren($role);
-        }
-
-        foreach ($selected as $permName) {
-            $perm = $auth->getPermission($permName);
-            if ($perm !== null) {
-                $auth->addChild($this->_role, $perm);
-            }
-        }
-
-        return true;
-    }
-
-    private function generateUniqueSlug(string $label): string
-    {
-        $base = Inflector::slug($label, '_');
-        if ($base === '') {
-            $base = 'rol';
-        }
-        $base = substr($base, 0, 50);
-
-        $auth = Yii::$app->authManager;
-        $candidate = $base;
-        $i = 2;
-        while ($auth->getRole($candidate) !== null || $auth->getPermission($candidate) !== null) {
-            $candidate = $base . '_' . $i;
-            $i++;
-        }
-
-        return $candidate;
     }
 }

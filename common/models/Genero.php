@@ -17,6 +17,9 @@ use yii\helpers\ArrayHelper;
  */
 class Genero extends ActiveRecord
 {
+    /** @var int Conteo virtual precargado en listados para UX preventiva */
+    public $perfilesCount = 0;
+
     public static function tableName(): string
     {
         return '{{%genero}}';

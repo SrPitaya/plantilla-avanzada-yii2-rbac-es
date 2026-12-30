@@ -3,9 +3,14 @@
 namespace backend\models\search;
 
 use common\models\Genero;
+use common\models\Perfil;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
+/**
+ * Búsqueda de `Genero` con conteo precargado de perfiles en 1 sola consulta (cero N+1)
+ * para habilitar UX preventiva en el botón Eliminar.
+ */
 class GeneroSearch extends Genero
 {
     public function rules(): array
@@ -23,7 +28,13 @@ class GeneroSearch extends Genero
 
     public function search(array $params): ActiveDataProvider
     {
-        $query = Genero::find();
+        $subCount = Perfil::find()
+            ->select('COUNT(*)')
+            ->where('perfil.genero_id = genero.id');
+
+        $query = Genero::find()
+            ->select(['genero.*', 'perfilesCount' => $subCount]);
+
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'sort' => ['defaultOrder' => ['id' => SORT_ASC]],
@@ -34,8 +45,8 @@ class GeneroSearch extends Genero
             return $dataProvider;
         }
 
-        $query->andFilterWhere(['id' => $this->id])
-            ->andFilterWhere(['like', 'nombre', $this->nombre]);
+        $query->andFilterWhere(['genero.id' => $this->id])
+            ->andFilterWhere(['like', 'genero.nombre', $this->nombre]);
 
         return $dataProvider;
     }

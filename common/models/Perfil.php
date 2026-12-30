@@ -2,6 +2,7 @@
 
 namespace common\models;
 
+use common\models\query\PerfilQuery;
 use Yii;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveQuery;
@@ -28,6 +29,11 @@ class Perfil extends ActiveRecord
     public static function tableName(): string
     {
         return '{{%perfil}}';
+    }
+
+    public static function find(): PerfilQuery
+    {
+        return new PerfilQuery(static::class);
     }
 
     public function behaviors(): array

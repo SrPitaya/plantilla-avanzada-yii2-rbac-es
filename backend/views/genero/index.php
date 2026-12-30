@@ -1,9 +1,10 @@
 <?php
 
+use common\helpers\GridHelper;
+use common\helpers\StatusHelper;
+use common\models\Genero;
 use yii\bootstrap5\Html;
-use yii\bootstrap5\LinkPager;
 use yii\grid\ActionColumn;
-use yii\grid\GridView;
 use yii\widgets\Pjax;
 
 /** @var yii\web\View $this */
@@ -18,23 +19,28 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <h1><?= Html::encode($this->title) ?></h1>
 
-    <p>
-        <?= Html::a('Agregar Género', ['create'], ['class' => 'btn btn-success']) ?>
-    </p>
+    <p><?= Html::a('Agregar Género', ['create'], ['class' => 'btn btn-success']) ?></p>
 
     <?php Pjax::begin(); ?>
 
-    <?= GridView::widget([
+    <?= GridHelper::render([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
-        'pager' => ['class' => LinkPager::class],
-        'tableOptions' => ['class' => 'table table-striped table-bordered table-hover'],
         'columns' => [
             'id',
             'nombre',
             [
+                'label' => 'Perfiles Asociados',
+                'format' => 'raw',
+                'contentOptions' => ['class' => 'text-center'],
+                'value' => static fn (Genero $model): string => StatusHelper::usageBadge((int) $model->perfilesCount, 'perfil', 'perfiles'),
+            ],
+            [
                 'class' => ActionColumn::class,
                 'template' => '{update} {delete}',
+                'visibleButtons' => [
+                    'delete' => static fn (Genero $model): bool => (int) $model->perfilesCount === 0,
+                ],
             ],
         ],
     ]) ?>

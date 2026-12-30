@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\StatusHelper;
 use common\rbac\AuthItem;
 use yii\bootstrap5\Html;
 use yii\widgets\DetailView;
@@ -36,14 +37,8 @@ $this->params['breadcrumbs'][] = $this->title;
             'id',
             'username',
             'email:email',
-            [
-                'label' => 'Rol / Puesto',
-                'value' => $model->getPrimaryRoleLabel(),
-            ],
-            [
-                'attribute' => 'status',
-                'value' => $model->getStatusLabel(),
-            ],
+            ['label' => 'Rol / Puesto', 'value' => $model->getPrimaryRoleLabel()],
+            ['attribute' => 'status', 'format' => 'raw', 'value' => StatusHelper::userBadge((int) $model->status)],
             [
                 'label' => 'Perfil',
                 'format' => 'raw',

@@ -6,38 +6,31 @@ use backend\models\search\UserSearch;
 use backend\models\UserForm;
 use common\models\User;
 use common\rbac\AuthItem;
+use common\services\UserService;
 use Yii;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Gestión CRUD de usuarios/trabajadores del backend con permisos granulares RBAC.
+ * Controlador delgado de usuarios: solo orquesta peticiones HTTP delegando en `UserForm` y `UserService`.
  */
 class UserController extends BaseAdminController
 {
+    private UserService $userService;
+
+    public function __construct($id, $module, ?UserService $userService = null, $config = [])
+    {
+        $this->userService = $userService ?? new UserService();
+        parent::__construct($id, $module, $config);
+    }
+
     protected function accessRules(): array
     {
         return [
-            [
-                'actions' => ['index', 'view'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_VIEW_USERS],
-            ],
-            [
-                'actions' => ['create'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_CREATE_USERS],
-            ],
-            [
-                'actions' => ['update'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_UPDATE_USERS],
-            ],
-            [
-                'actions' => ['delete'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_DELETE_USERS],
-            ],
+            ['actions' => ['index', 'view'], 'allow' => true, 'roles' => [AuthItem::PERM_VIEW_USERS]],
+            ['actions' => ['create'], 'allow' => true, 'roles' => [AuthItem::PERM_CREATE_USERS]],
+            ['actions' => ['update'], 'allow' => true, 'roles' => [AuthItem::PERM_UPDATE_USERS]],
+            ['actions' => ['delete'], 'allow' => true, 'roles' => [AuthItem::PERM_DELETE_USERS]],
         ];
     }
 
@@ -54,9 +47,7 @@ class UserController extends BaseAdminController
 
     public function actionView(int $id): string
     {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
+        return $this->render('view', ['model' => $this->findModel($id)]);
     }
 
     public function actionCreate()
@@ -68,9 +59,7 @@ class UserController extends BaseAdminController
             return $this->redirect(['view', 'id' => $form->getUser()->id]);
         }
 
-        return $this->render('create', [
-            'model' => $form,
-        ]);
+        return $this->render('create', ['model' => $form]);
     }
 
     public function actionUpdate(int $id)
@@ -83,29 +72,24 @@ class UserController extends BaseAdminController
             return $this->redirect(['view', 'id' => $user->id]);
         }
 
-        return $this->render('update', [
-            'model' => $form,
-        ]);
+        return $this->render('update', ['model' => $form]);
     }
 
     public function actionDelete(int $id): Response
     {
-        if ($id === (int) Yii::$app->user->id) {
-            Yii::$app->session->setFlash('error', 'No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.');
-            return $this->redirect(['index']);
+        try {
+            $this->userService->deleteUser($this->findModel($id), (int) Yii::$app->user->id);
+            Yii::$app->session->setFlash('success', 'Usuario eliminado correctamente.');
+        } catch (\DomainException $e) {
+            Yii::$app->session->setFlash('error', $e->getMessage());
         }
 
-        $user = $this->findModel($id);
-        Yii::$app->authManager->revokeAll($user->id);
-        $user->delete();
-
-        Yii::$app->session->setFlash('success', 'Usuario eliminado correctamente.');
         return $this->redirect(['index']);
     }
 
     protected function findModel(int $id): User
     {
-        if (($model = User::findOne(['id' => $id])) !== null) {
+        if (($model = User::find()->withListingRelations()->where(['user.id' => $id])->one()) !== null) {
             return $model;
         }
 

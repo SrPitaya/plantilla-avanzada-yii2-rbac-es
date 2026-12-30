@@ -29,7 +29,7 @@ class UserSearch extends User
 
     public function search(array $params): ActiveDataProvider
     {
-        $query = User::find()->joinWith(['perfil']);
+        $query = User::find()->withListingRelations();
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

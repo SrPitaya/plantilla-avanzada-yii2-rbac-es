@@ -1,17 +1,17 @@
 <?php
 
+use common\helpers\GridHelper;
 use common\models\Genero;
 use common\models\Perfil;
 use common\rbac\AuthItem;
 use yii\bootstrap5\Html;
-use yii\bootstrap5\LinkPager;
 use yii\grid\ActionColumn;
-use yii\grid\GridView;
 use yii\widgets\Pjax;
 
 /** @var yii\web\View $this */
 /** @var backend\models\search\PerfilSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
+/** @var bool $hayUsuariosDisponibles */
 
 $this->title = 'Perfiles del Equipo';
 $this->params['breadcrumbs'][] = $this->title;
@@ -20,29 +20,31 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <h1><?= Html::encode($this->title) ?></h1>
 
-    <p>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES)): ?>
-            <?= Html::a('Crear Perfil', ['create'], ['class' => 'btn btn-success me-2']) ?>
+            <?php if ($hayUsuariosDisponibles): ?>
+                <?= Html::a('Crear Perfil', ['create'], ['class' => 'btn btn-success']) ?>
+            <?php else: ?>
+                <span class="badge bg-light text-muted border py-2 px-3">Todos los usuarios ya tienen perfil</span>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_GENEROS)): ?>
             <?= Html::a('Catálogo de Géneros', ['/genero/index'], ['class' => 'btn btn-outline-secondary']) ?>
         <?php endif; ?>
-    </p>
+    </div>
 
     <?php Pjax::begin(); ?>
 
-    <?= GridView::widget([
+    <?= GridHelper::render([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
-        'pager' => ['class' => LinkPager::class],
-        'tableOptions' => ['class' => 'table table-striped table-bordered table-hover'],
         'columns' => [
             'id',
             [
                 'attribute' => 'username',
                 'label' => 'Usuario',
                 'format' => 'raw',
-                'value' => static fn (Perfil $model) => $model->user
+                'value' => static fn (Perfil $model): ?string => $model->user
                     ? Html::a(Html::encode($model->user->username), ['/user/view', 'id' => $model->user_id])
                     : null,
             ],
@@ -52,18 +54,18 @@ $this->params['breadcrumbs'][] = $this->title;
             [
                 'attribute' => 'genero_id',
                 'filter' => Genero::getLista(),
-                'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
-                'value' => static fn (Perfil $model) => $model->getGeneroNombre(),
+                'filterInputOptions' => GridHelper::selectFilterOptions(),
+                'value' => static fn (Perfil $model): string => $model->getGeneroNombre(),
             ],
             [
                 'class' => ActionColumn::class,
                 'visibleButtons' => [
-                    'update' => static fn () => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
-                    'delete' => static fn () => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
+                    'update' => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
+                    'delete' => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
                 ],
             ],
         ],
-    ]); ?>
+    ]) ?>
 
     <?php Pjax::end(); ?>
 

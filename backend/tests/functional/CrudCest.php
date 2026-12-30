@@ -79,16 +79,12 @@ class CrudCest
         ]);
         $I->see('Género creado correctamente.');
 
-        // 5. Auto-protección del superAdmin
+        // 5. UX preventiva en auto-edición del superAdmin (campos bloqueados antes de enviar)
         $I->amOnRoute('/user/update', ['id' => $superAdmin->id]);
-        $I->submitForm('main form', [
-            'UserForm[username]' => $superAdmin->username,
-            'UserForm[email]' => $superAdmin->email,
-            'UserForm[password]' => '',
-            'UserForm[role]' => AuthItem::ROLE_SUPER_ADMIN,
-            'UserForm[status]' => (string) User::STATUS_INACTIVE,
-        ]);
-        $I->see('No puedes desactivar o eliminar tu propia cuenta activa.');
+        $I->see('Por seguridad, no puedes cambiar tu propio rol.');
+        $I->see('Por seguridad, no puedes desactivar tu propia cuenta.');
+        $I->seeElement('select[name="UserForm[role]"][disabled]');
+        $I->seeElement('select[name="UserForm[status]"][disabled]');
 
         // Limpiar rol temporal creado en auth_item
         $auth = Yii::$app->authManager;

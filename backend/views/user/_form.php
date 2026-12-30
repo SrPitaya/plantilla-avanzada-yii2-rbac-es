@@ -6,7 +6,8 @@ use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
 /** @var backend\models\UserForm $model */
-/** @var yii\bootstrap5\ActiveForm $form */
+
+$editingSelf = $model->isEditingSelf();
 ?>
 
 <div class="user-form">
@@ -22,12 +23,23 @@ use yii\bootstrap5\Html;
         'placeholder' => $model->isNewRecord() ? 'Mínimo 8 caracteres' : 'Dejar vacío para conservar la contraseña actual',
     ]) ?>
 
+    <?php if ($editingSelf): ?>
+        <?= Html::activeHiddenInput($model, 'role') ?>
+        <?= Html::activeHiddenInput($model, 'status') ?>
+    <?php endif; ?>
+
     <?= $form->field($model, 'role')->dropDownList(
         $model->getAssignableRoles(),
-        ['prompt' => 'Sin rol interno (solo acceso público)']
-    ) ?>
+        [
+            'prompt' => 'Sin rol interno (solo acceso público)',
+            'disabled' => $editingSelf,
+        ]
+    )->hint($editingSelf ? 'Por seguridad, no puedes cambiar tu propio rol.' : '') ?>
 
-    <?= $form->field($model, 'status')->dropDownList(User::getStatusList()) ?>
+    <?= $form->field($model, 'status')->dropDownList(
+        User::getStatusList(),
+        ['disabled' => $editingSelf]
+    )->hint($editingSelf ? 'Por seguridad, no puedes desactivar tu propia cuenta.' : '') ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(

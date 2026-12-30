@@ -4,50 +4,39 @@ namespace backend\controllers;
 
 use backend\models\search\PerfilSearch;
 use common\models\Perfil;
-use common\models\User;
 use common\rbac\AuthItem;
+use common\services\PerfilService;
 use Yii;
-use yii\helpers\ArrayHelper;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Gestión de perfiles en backend:
- * - `mi-perfil` y `editar-mi-perfil`: cualquier trabajador con `accessBackend` puede gestionar
- *   ÚNICAMENTE su propio perfil (verificado por la regla RBAC `OwnerRule`).
- * - `index`/`view`: requiere permiso `viewPerfiles`.
- * - `create`/`update`/`delete`: requiere permiso `managePerfiles`.
+ * Controlador delgado de perfiles: orquesta `Mi Perfil` (`OwnerRule`) y la gestión del equipo
+ * delegando consultas de dominio en `PerfilService` y `PerfilQuery`.
  */
 class PerfilController extends BaseAdminController
 {
+    private PerfilService $perfilService;
+
+    public function __construct($id, $module, ?PerfilService $perfilService = null, $config = [])
+    {
+        $this->perfilService = $perfilService ?? new PerfilService();
+        parent::__construct($id, $module, $config);
+    }
+
     protected function accessRules(): array
     {
         return [
-            [
-                'actions' => ['mi-perfil', 'editar-mi-perfil'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_ACCESS_BACKEND],
-            ],
-            [
-                'actions' => ['index', 'view'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_VIEW_PERFILES],
-            ],
-            [
-                'actions' => ['create', 'update', 'delete'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_MANAGE_PERFILES],
-            ],
+            ['actions' => ['mi-perfil', 'editar-mi-perfil'], 'allow' => true, 'roles' => [AuthItem::PERM_ACCESS_BACKEND]],
+            ['actions' => ['index', 'view'], 'allow' => true, 'roles' => [AuthItem::PERM_VIEW_PERFILES]],
+            ['actions' => ['create', 'update', 'delete'], 'allow' => true, 'roles' => [AuthItem::PERM_MANAGE_PERFILES]],
         ];
     }
 
-    /**
-     * Muestra el perfil del trabajador autenticado (o lo lleva a crearlo si aún no tiene).
-     */
     public function actionMiPerfil()
     {
-        $model = Perfil::findOne(['user_id' => Yii::$app->user->id]);
+        $model = Perfil::find()->byUser((int) Yii::$app->user->id)->one();
         if ($model === null) {
             return $this->redirect(['editar-mi-perfil']);
         }
@@ -56,37 +45,30 @@ class PerfilController extends BaseAdminController
             throw new ForbiddenHttpException('No tienes permiso para ver este perfil.');
         }
 
-        return $this->render('mi-perfil', [
-            'model' => $model,
-        ]);
+        return $this->render('mi-perfil', ['model' => $model]);
     }
 
-    /**
-     * Crea o actualiza ÚNICAMENTE el perfil del trabajador autenticado (`OwnerRule`).
-     */
     public function actionEditarMiPerfil()
     {
-        $model = Perfil::findOne(['user_id' => Yii::$app->user->id]);
+        $userId = (int) Yii::$app->user->id;
+        $model = Perfil::find()->byUser($userId)->one();
         $isNew = $model === null;
 
         if ($isNew) {
-            $model = new Perfil();
-            $model->user_id = (int) Yii::$app->user->id;
+            $model = new Perfil(['user_id' => $userId]);
         } elseif (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
             throw new ForbiddenHttpException('Solo el propietario del perfil puede editarlo.');
         }
 
         if ($this->request->isPost && $model->load($this->request->post())) {
-            $model->user_id = (int) Yii::$app->user->id;
+            $model->user_id = $userId;
             if ($model->save()) {
                 Yii::$app->session->setFlash('success', $isNew ? 'Tu perfil se creó correctamente.' : 'Tu perfil se actualizó correctamente.');
                 return $this->redirect(['mi-perfil']);
             }
         }
 
-        return $this->render('editar-mi-perfil', [
-            'model' => $model,
-        ]);
+        return $this->render('editar-mi-perfil', ['model' => $model]);
     }
 
     public function actionIndex(): string
@@ -97,14 +79,13 @@ class PerfilController extends BaseAdminController
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
+            'hayUsuariosDisponibles' => $this->perfilService->hasUsersWithoutPerfil(),
         ]);
     }
 
     public function actionView(int $id): string
     {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
+        return $this->render('view', ['model' => $this->findModel($id)]);
     }
 
     public function actionCreate()
@@ -118,7 +99,7 @@ class PerfilController extends BaseAdminController
 
         return $this->render('create', [
             'model' => $model,
-            'usuariosDisponibles' => $this->getUsuariosSinPerfil(),
+            'usuariosDisponibles' => $this->perfilService->getUsersWithoutPerfil(),
         ]);
     }
 
@@ -152,21 +133,5 @@ class PerfilController extends BaseAdminController
         }
 
         throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    protected function getUsuariosSinPerfil(): array
-    {
-        $usados = Perfil::find()->select('user_id');
-        $rows = User::find()
-            ->select(['id', 'username'])
-            ->where(['not in', 'id', $usados])
-            ->orderBy(['username' => SORT_ASC])
-            ->asArray()
-            ->all();
-
-        return ArrayHelper::map($rows, 'id', 'username');
     }
 }

@@ -4,13 +4,14 @@ namespace backend\models;
 
 use common\models\User;
 use common\rbac\AuthItem;
+use common\services\RbacService;
+use common\services\UserService;
 use Yii;
 use yii\base\Model;
 
 /**
- * Form Model dedicado para crear y editar usuarios/trabajadores en el backend.
- * Lee dinámicamente TODOS los roles de `Yii::$app->authManager` (incluyendo los creados en `/rbac`)
- * e impide escalación de privilegios o bloqueo accidental del propio superAdmin.
+ * Form Model delgado para crear y editar usuarios desde el backend.
+ * Valida reglas de entrada/seguridad y delega la persistencia transaccional en `UserService`.
  */
 class UserForm extends Model
 {
@@ -25,10 +26,19 @@ class UserForm extends Model
 
     private User $_user;
     private bool $_canManageRoles;
+    private UserService $_userService;
+    private RbacService $_rbacService;
 
-    public function __construct(?User $user = null, ?bool $canManageRoles = null, array $config = [])
-    {
+    public function __construct(
+        ?User $user = null,
+        ?bool $canManageRoles = null,
+        ?UserService $userService = null,
+        ?RbacService $rbacService = null,
+        array $config = []
+    ) {
         $this->_user = $user ?? new User();
+        $this->_rbacService = $rbacService ?? new RbacService();
+        $this->_userService = $userService ?? new UserService($this->_rbacService);
         $this->_canManageRoles = $canManageRoles ?? (
             Yii::$app->has('user', true) && Yii::$app->user->can(AuthItem::PERM_MANAGE_ROLES)
         );
@@ -69,32 +79,22 @@ class UserForm extends Model
     }
 
     /**
-     * Roles que el usuario autenticado tiene permitido asignar.
-     * Quien no tenga `manageRoles` no puede asignar `superAdmin` ni roles con `manageRoles`.
-     *
+     * Indica si el usuario autenticado está editando su propia cuenta (UX preventiva en vista).
+     */
+    public function isEditingSelf(): bool
+    {
+        return !$this->_user->isNewRecord
+            && Yii::$app->has('user', true)
+            && !Yii::$app->user->isGuest
+            && (int) $this->_user->id === (int) Yii::$app->user->id;
+    }
+
+    /**
      * @return array<string, string>
      */
     public function getAssignableRoles(): array
     {
-        $all = AuthItem::getDynamicRoleList();
-        if ($this->_canManageRoles) {
-            return $all;
-        }
-
-        $auth = Yii::$app->authManager;
-        $filtered = [];
-        foreach ($all as $roleName => $label) {
-            if ($roleName === AuthItem::ROLE_SUPER_ADMIN) {
-                continue;
-            }
-            $perms = $auth ? $auth->getPermissionsByRole($roleName) : [];
-            if (isset($perms[AuthItem::PERM_MANAGE_ROLES])) {
-                continue;
-            }
-            $filtered[$roleName] = $label;
-        }
-
-        return $filtered;
+        return $this->_rbacService->getAssignableRoles($this->_canManageRoles);
     }
 
     public function rules(): array
@@ -133,13 +133,7 @@ class UserForm extends Model
 
     public function validateSelfProtection(string $attribute): void
     {
-        if (
-            !$this->_user->isNewRecord
-            && Yii::$app->has('user', true)
-            && !Yii::$app->user->isGuest
-            && (int) $this->_user->id === (int) Yii::$app->user->id
-            && (int) $this->status !== User::STATUS_ACTIVE
-        ) {
+        if ($this->isEditingSelf() && (int) $this->status !== User::STATUS_ACTIVE) {
             $this->addError($attribute, 'No puedes desactivar o eliminar tu propia cuenta activa.');
         }
     }
@@ -147,10 +141,7 @@ class UserForm extends Model
     public function validateSelfRoleProtection(string $attribute): void
     {
         if (
-            !$this->_user->isNewRecord
-            && Yii::$app->has('user', true)
-            && !Yii::$app->user->isGuest
-            && (int) $this->_user->id === (int) Yii::$app->user->id
+            $this->isEditingSelf()
             && $this->_user->getPrimaryRoleName() === AuthItem::ROLE_SUPER_ADMIN
             && $this->role !== AuthItem::ROLE_SUPER_ADMIN
         ) {
@@ -175,44 +166,25 @@ class UserForm extends Model
             return false;
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
         try {
-            $user = $this->_user;
-            $user->username = $this->username;
-            $user->email = $this->email;
-            $user->status = (int) $this->status;
+            $this->_userService->saveWithRole(
+                $this->_user,
+                (string) $this->username,
+                (string) $this->email,
+                (int) $this->status,
+                $this->password !== null ? (string) $this->password : null,
+                $this->role !== '' ? (string) $this->role : null
+            );
 
-            if ($user->isNewRecord) {
-                $user->generateAuthKey();
-            }
-            if (!empty($this->password)) {
-                $user->setPassword((string) $this->password);
-            }
-
-            if (!$user->save()) {
-                $this->addErrors($user->errors);
-                $transaction->rollBack();
-                return false;
-            }
-
-            $auth = Yii::$app->authManager;
-            if ($auth !== null) {
-                $auth->revokeAll($user->id);
-                if (!empty($this->role)) {
-                    $roleObj = $auth->getRole((string) $this->role);
-                    if ($roleObj === null) {
-                        $this->addError('role', 'El rol seleccionado no existe en RBAC.');
-                        $transaction->rollBack();
-                        return false;
-                    }
-                    $auth->assign($roleObj, $user->id);
-                }
-            }
-
-            $transaction->commit();
             return true;
+        } catch (\DomainException $e) {
+            if ($this->_user->hasErrors()) {
+                $this->addErrors($this->_user->errors);
+            } else {
+                $this->addError('role', $e->getMessage());
+            }
+            return false;
         } catch (\Throwable $e) {
-            $transaction->rollBack();
             Yii::error($e->getMessage(), __METHOD__);
             $this->addError('username', 'Ocurrió un error guardando el usuario.');
             return false;
