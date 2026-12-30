@@ -2,193 +2,78 @@
 
 namespace backend\models\search;
 
-use Yii;
+use common\models\User;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use common\models\User;
+use yii\db\Query;
 
 /**
- * UserSearch representa el modelo detrás del formulario de búsqueda de `common\models\User`.
+ * Modelo de búsqueda para `common\models\User` compatible con los filtros nativos de `GridView`.
  */
 class UserSearch extends User
 {
-    /**
-     * Atributos personalizados para búsqueda
-     * @var mixed
-     */
-    public $rolNombre;
-    public $tipoUsuarioNombre;
-    public $tipo_usuario_nombre;
-    public $tipo_usuario_id;
-    public $estadoNombre;
-    public $perfilId;
+    public $role;
 
-    /**
-     * @inheritdoc
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
-            [['id', 'rol_id', 'estado_id', 'tipo_usuario_id'], 'integer'],
-            [[
-                'username',
-                'email',
-                'created_at',
-                'updated_at',
-                'rolNombre',
-                'estadoNombre',
-                'tipoUsuarioNombre',
-                'perfilId',
-                'tipo_usuario_nombre'
-            ], 'safe'],
+            [['id', 'status', 'tipo_usuario_id'], 'integer'],
+            [['username', 'email', 'role'], 'safe'],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function scenarios()
+    public function scenarios(): array
     {
-        // bypass scenarios() implementation in the parent class
         return Model::scenarios();
     }
 
-    /**
-     * Crea una instancia del proveedor de datos con la consulta de búsqueda aplicada
-     *
-     * @param array $params
-     * @return ActiveDataProvider
-     */
-    public function search($params)
+    public function search(array $params): ActiveDataProvider
     {
-        $query = User::find();
+        $query = User::find()->joinWith(['tipoUsuario', 'perfil']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'sort' => [
+                'defaultOrder' => ['id' => SORT_DESC],
+                'attributes' => [
+                    'id',
+                    'username',
+                    'email',
+                    'status',
+                    'created_at',
+                    'tipo_usuario_id' => [
+                        'asc' => ['tipo_usuario.nombre' => SORT_ASC],
+                        'desc' => ['tipo_usuario.nombre' => SORT_DESC],
+                    ],
+                ],
+            ],
+            'pagination' => [
+                'pageSize' => 20,
+            ],
         ]);
 
-        /**
-         * Configuración de atributos para ordenamiento
-         * Nota: Esto se configura antes del $this->load($params)
-         */
-        $dataProvider->setSort([
-            'attributes' => [
-                'id',
-                'userIdLink' => [
-                    'asc' => ['user.id' => SORT_ASC],
-                    'desc' => ['user.id' => SORT_DESC],
-                    'label' => 'Usuario'
-                ],
-                'userLink' => [
-                    'asc' => ['user.username' => SORT_ASC],
-                    'desc' => ['user.username' => SORT_DESC],
-                    'label' => 'Usuario'
-                ],
-                'perfilLink' => [
-                    'asc' => ['perfil.id' => SORT_ASC],
-                    'desc' => ['perfil.id' => SORT_DESC],
-                    'label' => 'Perfil'
-                ],
-                'rolNombre' => [
-                    'asc' => ['rol.rol_nombre' => SORT_ASC],
-                    'desc' => ['rol.rol_nombre' => SORT_DESC],
-                    'label' => 'Rol'
-                ],
-                'estadoNombre' => [
-                    'asc' => ['estado.estado_nombre' => SORT_ASC],
-                    'desc' => ['estado.estado_nombre' => SORT_DESC],
-                    'label' => 'Estado'
-                ],
-                'tipoUsuarioNombre' => [
-                    'asc' => ['tipo_usuario.tipo_usuario_nombre' => SORT_ASC],
-                    'desc' => ['tipo_usuario.tipo_usuario_nombre' => SORT_DESC],
-                    'label' => 'Tipo Usuario'
-                ],
-                'created_at' => [
-                    'asc' => ['created_at' => SORT_ASC],
-                    'desc' => ['created_at' => SORT_DESC],
-                    'label' => 'Fecha Creación'
-                ],
-                'email' => [
-                    'asc' => ['email' => SORT_ASC],
-                    'desc' => ['email' => SORT_DESC],
-                    'label' => 'Email'
-                ],
-            ]
-        ]);
-
-        if (!($this->load($params) && $this->validate())) {
-            // Carga las relaciones por defecto
-            $query->joinWith(['rol'])
-                ->joinWith(['estado'])
-                ->joinWith(['perfil'])
-                ->joinWith(['tipoUsuario']);
-
+        $this->load($params);
+        if (!$this->validate()) {
             return $dataProvider;
         }
 
-        // Aplica los filtros de búsqueda
-        $this->addSearchParameter($query, 'id');
-        $this->addSearchParameter($query, 'username', true);
-        $this->addSearchParameter($query, 'email', true);
-        $this->addSearchParameter($query, 'rol_id');
-        $this->addSearchParameter($query, 'estado_id');
-        $this->addSearchParameter($query, 'tipo_usuario_id');
-        $this->addSearchParameter($query, 'created_at');
-        $this->addSearchParameter($query, 'updated_at');
+        $query->andFilterWhere([
+            'user.id' => $this->id,
+            'user.status' => $this->status,
+            'user.tipo_usuario_id' => $this->tipo_usuario_id,
+        ]);
 
-        // Filtro por rol
-        $query->joinWith(['rol' => function ($q) {
-            $q->andFilterWhere(['=', 'rol.rol_nombre', $this->rolNombre]);
-        }])
+        $query->andFilterWhere(['like', 'user.username', $this->username])
+            ->andFilterWhere(['like', 'user.email', $this->email]);
 
-            // Filtro por estado
-            ->joinWith(['estado' => function ($q) {
-                $q->andFilterWhere(['=', 'estado.estado_nombre', $this->estadoNombre]);
-            }])
-
-            // Filtro por tipo de usuario
-            ->joinWith(['tipoUsuario' => function ($q) {
-                $q->andFilterWhere(['=', 'tipo_usuario.tipo_usuario_nombre', $this->tipoUsuarioNombre]);
-            }])
-
-            // Filtro por perfil
-            ->joinWith(['perfil' => function ($q) {
-                $q->andFilterWhere(['=', 'perfil.id', $this->perfilId]);
-            }]);
+        if (!empty($this->role)) {
+            $subQuery = (new Query())
+                ->select('user_id')
+                ->from('{{%auth_assignment}}')
+                ->where(['item_name' => $this->role]);
+            $query->andWhere(['in', 'user.id', $subQuery]);
+        }
 
         return $dataProvider;
-    }
-
-    /**
-     * Método auxiliar para agregar parámetros de búsqueda
-     * 
-     * @param \yii\db\ActiveQuery $query
-     * @param string $attribute
-     * @param bool $partialMatch
-     */
-    protected function addSearchParameter($query, $attribute, $partialMatch = false)
-    {
-        if (($pos = strrpos($attribute, '.')) !== false) {
-            $modelAttribute = substr($attribute, $pos + 1);
-        } else {
-            $modelAttribute = $attribute;
-        }
-
-        $value = $this->$modelAttribute;
-
-        // Verificación más robusta para valores null o vacíos
-        if ($value === null || $value === '') {
-            return;
-        }
-
-        // Para uniones correctas de columnas
-        $attribute = "user.$attribute";
-
-        if ($partialMatch) {
-            $query->andWhere(['like', $attribute, $value]);
-        } else {
-            $query->andWhere([$attribute => $value]);
-        }
     }
 }

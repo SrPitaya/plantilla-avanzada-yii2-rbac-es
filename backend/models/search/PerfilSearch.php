@@ -2,126 +2,75 @@
 
 namespace backend\models\search;
 
-use Yii;
+use common\models\Perfil;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use frontend\models\Perfil;
 
+/**
+ * Modelo de búsqueda para `common\models\Perfil`.
+ */
 class PerfilSearch extends Perfil
 {
-    public $generoNombre;
-    public $genero_id;
-    public $userId;
+    public $username;
 
-
-    public function rules()
+    public function rules(): array
     {
         return [
-
-            [['id', 'genero_id'], 'integer'],
-            [['nombre', 'apellido', 'fecha_nacimiento', 'generoNombre', 'userId'], 'safe'],
-
+            [['id', 'user_id', 'genero_id'], 'integer'],
+            [['nombre', 'apellido', 'fecha_nacimiento', 'username'], 'safe'],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
-
-    public function attributeLabels()
+    public function scenarios(): array
     {
-        return [
-            'genero_id' => 'Genero',
-        ];
+        return Model::scenarios();
     }
 
-    public function search($params)
+    public function search(array $params): ActiveDataProvider
     {
-        $query = Perfil::find();
+        $query = Perfil::find()->joinWith(['genero', 'user']);
+
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'sort' => [
+                'defaultOrder' => ['id' => SORT_DESC],
+                'attributes' => [
+                    'id',
+                    'nombre',
+                    'apellido',
+                    'fecha_nacimiento',
+                    'created_at',
+                    'username' => [
+                        'asc' => ['user.username' => SORT_ASC],
+                        'desc' => ['user.username' => SORT_DESC],
+                    ],
+                    'genero_id' => [
+                        'asc' => ['genero.nombre' => SORT_ASC],
+                        'desc' => ['genero.nombre' => SORT_DESC],
+                    ],
+                ],
+            ],
+            'pagination' => [
+                'pageSize' => 20,
+            ],
         ]);
 
-        $dataProvider->setSort([
-            'attributes' => [
-                'id',
-                'nombre',
-                'apellido',
-                'fecha_nacimiento',
-                'generoNombre' => [
-                    'asc' => ['genero.genero_nombre' => SORT_ASC],
-                    'desc' => ['genero.genero_nombre' => SORT_DESC],
-                    'label' => 'Genero'
-                ],
-                'perfilIdLink' => [
-                    'asc' => ['perfil.id' => SORT_ASC],
-                    'desc' => ['perfil.id' => SORT_DESC],
-                    'label' => 'ID'
-                ],
-                'userLink' => [
-                    'asc' => ['user.username' => SORT_ASC],
-                    'desc' => ['user.username' => SORT_DESC],
-                    'label' => 'User'
-                ],
-            ]
-        ]);
-
-        if (!($this->load($params) && $this->validate())) {
-
-            $query->joinWith(['genero'])
-                ->joinWith(['user']);
-
+        $this->load($params);
+        if (!$this->validate()) {
             return $dataProvider;
         }
 
-        $this->addSearchParameter($query, 'id');
-        $this->addSearchParameter($query, 'nombre', true);
-        $this->addSearchParameter($query, 'apellido', true);
-        $this->addSearchParameter($query, 'fecha_nacimiento');
-        $this->addSearchParameter($query, 'genero_id');
-        $this->addSearchParameter($query, 'created_at');
-        $this->addSearchParameter($query, 'updated_at');
-        $this->addSearchParameter($query, 'user_id');
+        $query->andFilterWhere([
+            'perfil.id' => $this->id,
+            'perfil.user_id' => $this->user_id,
+            'perfil.genero_id' => $this->genero_id,
+            'perfil.fecha_nacimiento' => $this->fecha_nacimiento,
+        ]);
 
-        // filter by genero nombre
-
-        $query->joinWith(['genero' => function ($q) {
-
-            $q->andFilterWhere(['=', 'genero.genero_nombre', $this->generoNombre]);
-        }])
-
-            // filtrar por usuario
-
-            ->joinWith(['user' => function ($q) {
-
-                $q->andFilterWhere(['=', 'user.id', $this->user]);
-            }]);
+        $query->andFilterWhere(['like', 'perfil.nombre', $this->nombre])
+            ->andFilterWhere(['like', 'perfil.apellido', $this->apellido])
+            ->andFilterWhere(['like', 'user.username', $this->username]);
 
         return $dataProvider;
-    }
-
-
-    protected function addSearchParameter($query, $attribute, $partialMatch = false)
-    {
-        if (($pos = strrpos($attribute, '.')) !== false) {
-            $modelAttribute = substr($attribute, $pos + 1);
-        } else {
-            $modelAttribute = $attribute;
-        }
-
-        $value = $this->$modelAttribute;
-
-        // Verificación más robusta para valores null o vacíos
-        if ($value === null || $value === '') {
-            return;
-        }
-        
-        $attribute = "perfil.$attribute";
-
-        if ($partialMatch) {
-            $query->andWhere(['like', $attribute, $value]);
-        } else {
-            $query->andWhere([$attribute => $value]);
-        }
     }
 }

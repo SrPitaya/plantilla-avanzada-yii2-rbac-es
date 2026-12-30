@@ -2,13 +2,12 @@
 
 namespace common\models;
 
+use common\rbac\AuthItem;
 use Yii;
 use yii\base\Model;
-use yii\web\NotFoundHttpException;
-use common\models\PermisosHelpers;
 
 /**
- * Login form
+ * Formulario de inicio de sesión compartido (frontend y backend).
  */
 class LoginForm extends Model
 {
@@ -16,47 +15,38 @@ class LoginForm extends Model
     public $password;
     public $rememberMe = true;
 
-    private $_user;
+    private ?User $_user = null;
+    private bool $_userLoaded = false;
 
-
-    /**
-     * {@inheritdoc}
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
-            // username and password are both required
             [['username', 'password'], 'required'],
-            // rememberMe must be a boolean value
             ['rememberMe', 'boolean'],
-            // password is validated by validatePassword()
             ['password', 'validatePassword'],
         ];
     }
 
-    /**
-     * Validates the password.
-     * This method serves as the inline validation for password.
-     *
-     * @param string $attribute the attribute currently being validated
-     * @param array $params the additional name-value pairs given in the rule
-     */
-    public function validatePassword($attribute, $params)
+    public function attributeLabels(): array
+    {
+        return [
+            'username' => Yii::t('app', 'Usuario'),
+            'password' => Yii::t('app', 'Contraseña'),
+            'rememberMe' => Yii::t('app', 'Recordarme'),
+        ];
+    }
+
+    public function validatePassword(string $attribute): void
     {
         if (!$this->hasErrors()) {
             $user = $this->getUser();
-            if (!$user || !$user->validatePassword($this->password)) {
-                $this->addError($attribute, 'Incorrect username or password.');
+            if (!$user || !$user->validatePassword((string) $this->password)) {
+                $this->addError($attribute, Yii::t('app', 'Incorrect username or password.'));
             }
         }
     }
 
-    /**
-     * Logs in a user using the provided username and password.
-     *
-     * @return bool whether the user is logged in successfully
-     */
-    public function login()
+    public function login(): bool
     {
         if ($this->validate()) {
             return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
@@ -66,25 +56,30 @@ class LoginForm extends Model
     }
 
     /**
-     * Finds user by [[username]]
-     *
-     * @return User|null
+     * Inicia sesión en el panel de administración validando el permiso RBAC nativo `accessBackend`.
      */
-    protected function getUser()
+    public function loginAdmin(): bool
     {
-        if ($this->_user === null) {
-            $this->_user = User::findByUsername($this->username);
+        if (!$this->validate()) {
+            return false;
+        }
+
+        $user = $this->getUser();
+        if ($user === null || !Yii::$app->authManager->checkAccess($user->id, AuthItem::PERM_ACCESS_BACKEND)) {
+            $this->addError('username', Yii::t('app', 'No tienes permisos para acceder al panel de administración.'));
+            return false;
+        }
+
+        return Yii::$app->user->login($user, $this->rememberMe ? 3600 * 24 * 30 : 0);
+    }
+
+    protected function getUser(): ?User
+    {
+        if (!$this->_userLoaded) {
+            $this->_user = User::findByUsername((string) $this->username);
+            $this->_userLoaded = true;
         }
 
         return $this->_user;
-    }
-
-    public function loginAdmin()
-    {
-        if (($this->validate()) && PermisosHelpers::requerirMinimoRol('Administrador', $this->getUser()->id)) {
-            return Yii::$app->user->login($this->getUser(), $this->rememberMe ? 3600 * 24 * 30 : 0);
-        } else {
-            throw new NotFoundHttpException('Privilegios insuficientes para acceder a esta sección.');
-        }
     }
 }

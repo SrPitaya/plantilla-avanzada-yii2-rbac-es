@@ -2,68 +2,45 @@
 
 namespace backend\models\search;
 
+use common\models\TipoUsuario;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use backend\models\TipoUsuario;
 
 /**
- * TipoUsuarioSearch represents the model behind the search form of `backend\models\TipoUsuario`.
+ * Modelo de búsqueda para `common\models\TipoUsuario`.
  */
 class TipoUsuarioSearch extends TipoUsuario
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
-            [['id', 'tipo_usuario_valor'], 'integer'],
-            [['tipo_usuario_nombre'], 'safe'],
+            [['id'], 'integer'],
+            [['codigo', 'nombre'], 'safe'],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function scenarios()
+    public function scenarios(): array
     {
-        // bypass scenarios() implementation in the parent class
         return Model::scenarios();
     }
 
-    /**
-     * Creates data provider instance with search query applied
-     *
-     * @param array $params
-     * @param string|null $formName Form name to be used into `->load()` method.
-     *
-     * @return ActiveDataProvider
-     */
-    public function search($params, $formName = null)
+    public function search(array $params): ActiveDataProvider
     {
         $query = TipoUsuario::find();
 
-        // add conditions that should always apply here
-
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'sort' => ['defaultOrder' => ['id' => SORT_ASC]],
         ]);
 
-        $this->load($params, $formName);
-
+        $this->load($params);
         if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
             return $dataProvider;
         }
 
-        // grid filtering conditions
-        $query->andFilterWhere([
-            'id' => $this->id,
-            'tipo_usuario_valor' => $this->tipo_usuario_valor,
-        ]);
-
-        $query->andFilterWhere(['like', 'tipo_usuario_nombre', $this->tipo_usuario_nombre]);
+        $query->andFilterWhere(['id' => $this->id])
+            ->andFilterWhere(['like', 'codigo', $this->codigo])
+            ->andFilterWhere(['like', 'nombre', $this->nombre]);
 
         return $dataProvider;
     }

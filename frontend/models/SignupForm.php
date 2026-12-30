@@ -2,12 +2,14 @@
 
 namespace frontend\models;
 
+use common\models\TipoUsuario;
+use common\models\User;
+use common\rbac\AuthItem;
 use Yii;
 use yii\base\Model;
-use common\models\User;
 
 /**
- * Signup form
+ * Formulario de registro de usuarios en frontend.
  */
 class SignupForm extends Model
 {
@@ -15,56 +17,76 @@ class SignupForm extends Model
     public $email;
     public $password;
 
-
-    /**
-     * {@inheritdoc}
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
             ['username', 'trim'],
             ['username', 'required'],
-            ['username', 'unique', 'targetClass' => '\common\models\User', 'message' => 'This username has already been taken.'],
+            ['username', 'unique', 'targetClass' => User::class, 'message' => 'Este nombre de usuario ya está en uso.'],
             ['username', 'string', 'min' => 2, 'max' => 255],
 
             ['email', 'trim'],
             ['email', 'required'],
             ['email', 'email'],
             ['email', 'string', 'max' => 255],
-            ['email', 'unique', 'targetClass' => '\common\models\User', 'message' => 'This email address has already been taken.'],
+            ['email', 'unique', 'targetClass' => User::class, 'message' => 'Este correo electrónico ya está registrado.'],
 
             ['password', 'required'],
             ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength']],
         ];
     }
 
+    public function attributeLabels(): array
+    {
+        return [
+            'username' => Yii::t('app', 'Usuario'),
+            'email' => Yii::t('app', 'Correo Electrónico'),
+            'password' => Yii::t('app', 'Contraseña'),
+        ];
+    }
+
     /**
-     * Signs user up.
-     *
-     * @return bool whether the creating new account was successful and email was sent
+     * Registra al usuario en estado `STATUS_INACTIVE`, le asigna el rol `usuario`
+     * en RBAC dentro de una transacción y envía el correo de verificación.
      */
-    public function signup()
+    public function signup(): ?bool
     {
         if (!$this->validate()) {
             return null;
         }
-        
-        $user = new User();
-        $user->username = $this->username;
-        $user->email = $this->email;
-        $user->setPassword($this->password);
-        $user->generateAuthKey();
-        $user->generateEmailVerificationToken();
 
-        return $user->save() && $this->sendEmail($user);
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            $user = new User();
+            $user->username = $this->username;
+            $user->email = $this->email;
+            $user->status = User::STATUS_INACTIVE;
+            $user->tipo_usuario_id = TipoUsuario::getDefaultId();
+            $user->setPassword($this->password);
+            $user->generateAuthKey();
+            $user->generateEmailVerificationToken();
+
+            if (!$user->save()) {
+                $transaction->rollBack();
+                return false;
+            }
+
+            $auth = Yii::$app->authManager;
+            if ($auth !== null && ($role = $auth->getRole(AuthItem::ROLE_USUARIO)) !== null) {
+                $auth->assign($role, $user->id);
+            }
+
+            $transaction->commit();
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e->getMessage(), __METHOD__);
+            return false;
+        }
+
+        return $this->sendEmail($user);
     }
 
-    /**
-     * Sends confirmation email to user
-     * @param User $user user model to with email should be send
-     * @return bool whether the email was sent
-     */
-    protected function sendEmail($user)
+    protected function sendEmail(User $user): bool
     {
         return Yii::$app
             ->mailer
@@ -74,7 +96,7 @@ class SignupForm extends Model
             )
             ->setFrom([Yii::$app->params['supportEmail'] => Yii::$app->name . ' robot'])
             ->setTo($this->email)
-            ->setSubject('Account registration at ' . Yii::$app->name)
+            ->setSubject('Registro de cuenta en ' . Yii::$app->name)
             ->send();
     }
 }

@@ -2,381 +2,242 @@
 
 namespace common\models;
 
+use common\rbac\AuthItem;
 use Yii;
 use yii\base\NotSupportedException;
 use yii\behaviors\TimestampBehavior;
+use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use yii\db\Expression;
 use yii\web\IdentityInterface;
 
-use yii\helpers\Url;
-use yii\helpers\Html;
-use yii\helpers\Security;
-use yii\helpers\ArrayHelper;
-
-use backend\models\Rol;
-use backend\models\Estado;
-use backend\models\TipoUsuario;
-
-use frontend\models\Perfil;
-
 /**
- * User model
+ * Modelo User siguiendo el estándar oficial de `yiisoft/yii2-app-advanced`.
  *
- * @property integer $id
+ * @property int $id
  * @property string $username
  * @property string $password_hash
- * @property string $password_reset_token
+ * @property string|null $password_reset_token
+ * @property string|null $verification_token
  * @property string $email
  * @property string $auth_key
- * @property integer $rol_id
- * @property integer $estado_id
- * @property integer $tipo_usuario_id
- * @property integer $created_at
- * @property integer $updated_at
- * @property string $password write-only password
+ * @property int $status
+ * @property int $tipo_usuario_id
+ * @property int $created_at
+ * @property int $updated_at
+ *
+ * @property TipoUsuario $tipoUsuario
+ * @property Perfil|null $perfil
  */
 class User extends ActiveRecord implements IdentityInterface
 {
-    //const ESTADO_ACTIVO = 1;
+    public const STATUS_DELETED = 0;
+    public const STATUS_INACTIVE = 9;
+    public const STATUS_ACTIVE = 10;
 
-    public static function tableName()
+    public static function tableName(): string
     {
-        return 'user';
+        return '{{%user}}';
     }
 
-    /**
-     * behaviors
-     */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
-            'timestamp' => [
-                'class' => 'yii\behaviors\TimestampBehavior',
-                'attributes' => [
-                    ActiveRecord::EVENT_BEFORE_INSERT => ['created_at', 'updated_at'],
-                    ActiveRecord::EVENT_BEFORE_UPDATE => ['updated_at'],
-                ],
-                'value' => new Expression('NOW()'),
-            ],
+            TimestampBehavior::class,
         ];
     }
 
-    /**
-     * reglas de validación
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
-            ['estado_id', 'default', 'value' => ValorHelpers::getEstadoId('Activo')],
-            [['estado_id'], 'in', 'range' => array_keys($this->getEstadoLista())],
+            ['status', 'default', 'value' => self::STATUS_INACTIVE],
+            ['status', 'in', 'range' => [self::STATUS_ACTIVE, self::STATUS_INACTIVE, self::STATUS_DELETED]],
 
-            ['rol_id', 'default', 'value' => 1],
-            [['rol_id'], 'in', 'range' => array_keys($this->getRolLista())],
+            ['tipo_usuario_id', 'default', 'value' => fn () => TipoUsuario::getDefaultId()],
+            ['tipo_usuario_id', 'integer'],
+            ['tipo_usuario_id', 'exist', 'skipOnError' => true, 'targetClass' => TipoUsuario::class, 'targetAttribute' => ['tipo_usuario_id' => 'id']],
 
-            ['tipo_usuario_id', 'default', 'value' => 1],
-            [['tipo_usuario_id'], 'in', 'range' => array_keys($this->getTipoUsuarioLista())],
-
-            ['username', 'filter', 'filter' => 'trim'],
+            ['username', 'trim'],
             ['username', 'required'],
             ['username', 'unique'],
             ['username', 'string', 'min' => 2, 'max' => 255],
 
-            ['email', 'filter', 'filter' => 'trim'],
+            ['email', 'trim'],
             ['email', 'required'],
             ['email', 'email'],
+            ['email', 'string', 'max' => 255],
             ['email', 'unique'],
         ];
     }
 
-    /* Las etiquetas de los atributos de su modelo */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
         return [
-            /* Sus otras etiquetas de atributo */
-            'rolNombre' => Yii::t('app', 'Rol'),
-            'estadoNombre' => Yii::t('app', 'Estado'),
-            'perfilId' => Yii::t('app', 'Perfil'),
-            'perfilLink' => Yii::t('app', 'Perfil'),
-            'userLink' => Yii::t('app', 'User'),
-            'username' => Yii::t('app', 'User'),
-            'tipoUsuarioNombre' => Yii::t('app', 'Tipo Usuario'),
-            'tipoUsuarioId' => Yii::t('app', 'Tipo Usuario'),
-            'userIdLink' => Yii::t('app', 'ID'),
+            'id' => Yii::t('app', 'ID'),
+            'username' => Yii::t('app', 'Usuario'),
+            'email' => Yii::t('app', 'Correo Electrónico'),
+            'status' => Yii::t('app', 'Estado'),
+            'tipo_usuario_id' => Yii::t('app', 'Tipo de Usuario'),
+            'created_at' => Yii::t('app', 'Fecha de Creación'),
+            'updated_at' => Yii::t('app', 'Última Actualización'),
         ];
     }
 
     /**
-     * @findIdentity
+     * Lista de estados nativos para dropdowns y filtros.
+     *
+     * @return array<int, string>
      */
-    public static function findIdentity($id)
+    public static function getStatusList(): array
     {
-        return static::findOne(['id' => $id, 'estado_id' => ValorHelpers::getEstadoId('Activo')]); //estado_id => self::ESTADO_ACTIVO]);
+        return [
+            self::STATUS_ACTIVE => Yii::t('app', 'Activo'),
+            self::STATUS_INACTIVE => Yii::t('app', 'Inactivo / Pendiente'),
+            self::STATUS_DELETED => Yii::t('app', 'Eliminado'),
+        ];
     }
 
-    /**
-     * @inheritdoc
-     */
+    public function getStatusLabel(): string
+    {
+        return static::getStatusList()[$this->status] ?? Yii::t('app', 'Desconocido');
+    }
+
+    public static function findIdentity($id)
+    {
+        return static::findOne(['id' => $id, 'status' => self::STATUS_ACTIVE]);
+    }
+
     public static function findIdentityByAccessToken($token, $type = null)
     {
         throw new NotSupportedException('"findIdentityByAccessToken" is not implemented.');
     }
 
-    /**
-     * Encuentra usuario por username
-     * dividida en dos líneas para evitar ajuste de línea * @param string $username
-     * @return static|null
-     */
-    public static function findByUsername($username)
+    public static function findByUsername(string $username): ?self
     {
-        return static::findOne(['username' => $username, 'estado_id' => ValorHelpers::getEstadoId('Activo')]); //estado_id => self::ESTADO_ACTIVO]);
+        return static::findOne(['username' => $username, 'status' => self::STATUS_ACTIVE]);
     }
 
-    /**
-     * Encuentra usuario por clave de restablecimiento de password
-     *
-     * @param string $token clave de restablecimiento de password
-     * @return static|null
-     */
-    public static function findByPasswordResetToken($token)
+    public static function findByPasswordResetToken(string $token): ?self
     {
         if (!static::isPasswordResetTokenValid($token)) {
             return null;
         }
+
         return static::findOne([
             'password_reset_token' => $token,
-            'estado_id' => ValorHelpers::getEstadoId('Activo'), //estado_id => self::ESTADO_ACTIVO
+            'status' => self::STATUS_ACTIVE,
         ]);
     }
 
-    /**
-     * Determina si la clave de restablecimiento de password es válida
-     *
-     * @param string $token clave de restablecimiento de password
-     * @return boolean
-     */
-    public static function isPasswordResetTokenValid($token)
+    public static function findByVerificationToken(string $token): ?self
+    {
+        return static::findOne([
+            'verification_token' => $token,
+            'status' => self::STATUS_INACTIVE,
+        ]);
+    }
+
+    public static function isPasswordResetTokenValid(?string $token): bool
     {
         if (empty($token)) {
             return false;
         }
+
+        $timestamp = (int) substr($token, strrpos($token, '_') + 1);
         $expire = Yii::$app->params['user.passwordResetTokenExpire'];
-        $parts = explode('_', $token);
-        $timestamp = (int) end($parts);
+
         return $timestamp + $expire >= time();
     }
 
-    /**
-     * @getId
-     */
     public function getId()
     {
         return $this->getPrimaryKey();
     }
 
-    /**
-     * @getAuthKey
-     */
-    public function getAuthKey()
+    public function getAuthKey(): ?string
     {
         return $this->auth_key;
     }
 
-    /**
-     * @validateAuthKey
-     */
-    public function validateAuthKey($authKey)
+    public function validateAuthKey($authKey): bool
     {
         return $this->getAuthKey() === $authKey;
     }
 
-    /**
-     * Valida password
-     *
-     * @param string $password password a validar
-     * @return boolean si la password provista es válida para el usuario actual
-     */
-    public function validatePassword($password)
+    public function validatePassword(string $password): bool
     {
         return Yii::$app->security->validatePassword($password, $this->password_hash);
     }
 
-    /**
-     * Genera hash de password a partir de password y la establece en el modelo
-     *
-     * @param string $password
-     */
-    public function setPassword($password)
+    public function setPassword(string $password): void
     {
         $this->password_hash = Yii::$app->security->generatePasswordHash($password);
     }
 
-    /**
-     * Genera clave de autenticación "recuerdame"
-     */
-    public function generateAuthKey()
+    public function generateAuthKey(): void
     {
         $this->auth_key = Yii::$app->security->generateRandomString();
     }
 
-    /**
-     * Genera nueva clave de restablecimiento de password
-     * dividida en dos líneas para evitar ajuste de línea
-     */
-    public function generatePasswordResetToken()
+    public function generatePasswordResetToken(): void
     {
         $this->password_reset_token = Yii::$app->security->generateRandomString() . '_' . time();
     }
 
-    /**
-     * Remueve clave de restablecimiento de password
-     */
-    public function removePasswordResetToken()
-    {
-        $this->password_reset_token = null;
-    }
-
-    /**
-     * Genera un nuevo token de verificación de email
-     * dividida en dos líneas para evitar ajuste de línea
-     */
-    public function generateEmailVerificationToken()
+    public function generateEmailVerificationToken(): void
     {
         $this->verification_token = Yii::$app->security->generateRandomString() . '_' . time();
     }
 
-    /**
-     * relación get rol---------------------------------------------------------------------------
-     *
-     */
-    public function getRol()
+    public function removePasswordResetToken(): void
     {
-        return $this->hasOne(Rol::class, ['id' => 'rol_id']);
-        //return $this->hasOne(Rol::className(), ['id' => 'rol_id']); // Classname ya es deprecado asi que se usa solo class
+        $this->password_reset_token = null;
     }
-    /**
-     * get rol nombre
-     *
-     */
-    public function getRolNombre()
-    {
-        return $this->rol ? $this->rol->rol_nombre : '- Sin rol -';
-    }
-    /**
-     * get lista de roles para lista desplegable
-     */
-    public static function getRolLista()
-    {
-        $dropciones = Rol::find()->asArray()->all();
-        return ArrayHelper::map($dropciones, 'id', 'rol_nombre');
-    }
-    /**
-     * relación get estado--------------------------------------------------------------------------
-     *
-     */
-    public function getEstado()
-    {
-        return $this->hasOne(Estado::class, ['id' => 'estado_id']);
-        //return $this->hasOne(Estado::className(), ['id' => 'estado_id']); // Classname ya es deprecado asi que se usa solo class
-    }
-    /**
-     * * get estado nombre
-     *
-     */
-    public function getEstadoNombre()
-    {
-        return $this->estado ? $this->estado->estado_nombre : '- Sin estado -';
-    }
-    /**
-     * get lista de estados para lista desplegable
-     */
-    public static function getEstadoLista()
-    {
-        $dropciones = Estado::find()->asArray()->all();
-        return ArrayHelper::map($dropciones, 'id', 'estado_nombre');
-    }
-    /**
-     * relacion get tipo usuario---------------------------------------------------------------------
-     *
-     */
-    public function getTipoUsuario()
+
+    public function getTipoUsuario(): ActiveQuery
     {
         return $this->hasOne(TipoUsuario::class, ['id' => 'tipo_usuario_id']);
-        //return $this->hasOne(TipoUsuario::class, ['id' => 'tipo_usuario_id']); // Classname ya es deprecado asi que se usa solo class
     }
-    /**
-     * get tipo usuario nombre
-     *
-     */
-    public function getTipoUsuarioNombre()
+
+    public function getTipoUsuarioNombre(): string
     {
-        return $this->tipoUsuario ? $this->tipoUsuario->tipo_usuario_nombre : '- Sin tipo usuario -';
+        return $this->tipoUsuario ? $this->tipoUsuario->nombre : Yii::t('app', 'Sin tipo');
     }
-    /**
-     * get lista de tipos de usuario para lista desplegable
-     */
-    public static function getTipoUsuarioLista()
-    {
-        $dropciones = TipoUsuario::find()->asArray()->all();
-        return ArrayHelper::map($dropciones, 'id', 'tipo_usuario_nombre');
-    }
-    /**
-     * get tipo usuario id
-     *
-     */
-    public function getTipoUsuarioId()
-    {
-        return $this->tipoUsuario ? $this->tipoUsuario->id : 'Ninguno';
-    }
-    /**
-     * @get Perfil Relación -----------------------------------------------------------------------------------
-     *
-     */
-    public function getPerfil()
+
+    public function getPerfil(): ActiveQuery
     {
         return $this->hasOne(Perfil::class, ['user_id' => 'id']);
-        // return $this->hasOne(Perfil::classname, ['user_id' => 'id']); // Classname ya es deprecado asi que se usa solo class
     }
 
     /**
-     * @getPerfilId
-     *
+     * Obtiene el rol RBAC principal asignado al usuario vía `authManager`.
      */
-    public function getPerfilId()
+    public function getPrimaryRoleName(): ?string
     {
-        return $this->perfil ? $this->perfil->id : 'Ninguno';
-    }
-    /**
-     * @getPerfilLink
-     *
-     */
+        if ($this->id === null || Yii::$app->authManager === null) {
+            return null;
+        }
 
-    public function getPerfilLink()
-    {
-        $url = Url::to(['perfil/view', 'id' => $this->perfilId]);
-        $opciones = [];
-        return Html::a($this->perfil ? 'Ver perfil' : 'Ninguno', $url, $opciones);
+        $roles = Yii::$app->authManager->getRolesByUser($this->id);
+        if (empty($roles)) {
+            return null;
+        }
+
+        foreach ([AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_USUARIO] as $priority) {
+            if (isset($roles[$priority])) {
+                return $priority;
+            }
+        }
+
+        return array_key_first($roles);
     }
 
-    /**
-     * get user id Link------------------------------------------------------------------------------
-     *
-     */
-    public function getUserIdLink()
+    public function getPrimaryRoleLabel(): string
     {
-        $url = Url::to(['user/update', 'id' => $this->id]);
-        $opciones = [];
-        return Html::a($this->id, $url, $opciones);
-    }
-    /**
-     * @getUserLink
-     *
-     */
+        $role = $this->getPrimaryRoleName();
+        if ($role === null) {
+            return Yii::t('app', 'Sin rol');
+        }
 
-    public function getUserLink()
-    {
-        $url = Url::to(['user/view', 'id' => $this->id]);
-        $opciones = [];
-        return Html::a($this->username, $url, $opciones);
+        return AuthItem::roleLabels()[$role] ?? $role;
     }
 }
