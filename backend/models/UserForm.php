@@ -11,10 +11,10 @@ use yii\base\Model;
 /**
  * Form Model dedicado para crear y actualizar usuarios desde el backend.
  *
+ * - Declara explícitamente sus escenarios (`create` y `update`) como exige `yii\base\Model::scenarios()`.
  * - Gestiona el hash de contraseña y auth_key correctamente.
  * - Asigna el rol RBAC dentro de una transacción con `Yii::$app->authManager`.
- * - Impide escalación de privilegios: solo quien posea `assignRoles` puede asignar
- *   roles administrativos (`admin`, `superAdmin`).
+ * - Impide escalación de privilegios y bloqueo accidental de la propia cuenta administradora.
  */
 class UserForm extends Model
 {
@@ -53,6 +53,16 @@ class UserForm extends Model
         }
 
         parent::__construct($config);
+    }
+
+    public function scenarios(): array
+    {
+        $scenarios = parent::scenarios();
+        $attributes = ['username', 'email', 'password', 'status', 'tipo_usuario_id', 'role'];
+        $scenarios[self::SCENARIO_CREATE] = $attributes;
+        $scenarios[self::SCENARIO_UPDATE] = $attributes;
+
+        return $scenarios;
     }
 
     public function getUser(): User
@@ -107,12 +117,41 @@ class UserForm extends Model
                 'message' => 'Este correo electrónico ya está registrado.',
             ],
             ['password', 'required', 'on' => self::SCENARIO_CREATE],
-            ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength'] ?? 8],
+            ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength'] ?? 8, 'skipOnEmpty' => true],
             ['status', 'in', 'range' => array_keys(User::getStatusList())],
+            ['status', 'validateSelfProtection', 'on' => self::SCENARIO_UPDATE],
             ['tipo_usuario_id', 'integer'],
             ['tipo_usuario_id', 'exist', 'targetClass' => TipoUsuario::class, 'targetAttribute' => ['tipo_usuario_id' => 'id']],
             ['role', 'in', 'range' => array_keys($this->getAssignableRoles()), 'message' => 'No tienes permisos para asignar ese rol.'],
+            ['role', 'validateSelfRoleProtection', 'on' => self::SCENARIO_UPDATE],
         ];
+    }
+
+    public function validateSelfProtection(string $attribute): void
+    {
+        if (
+            !$this->_user->isNewRecord
+            && Yii::$app->has('user', true)
+            && !Yii::$app->user->isGuest
+            && (int) $this->_user->id === (int) Yii::$app->user->id
+            && (int) $this->status !== User::STATUS_ACTIVE
+        ) {
+            $this->addError($attribute, 'No puedes desactivar o eliminar tu propia cuenta activa.');
+        }
+    }
+
+    public function validateSelfRoleProtection(string $attribute): void
+    {
+        if (
+            !$this->_user->isNewRecord
+            && Yii::$app->has('user', true)
+            && !Yii::$app->user->isGuest
+            && (int) $this->_user->id === (int) Yii::$app->user->id
+            && $this->_user->getPrimaryRoleName() === AuthItem::ROLE_SUPER_ADMIN
+            && $this->role !== AuthItem::ROLE_SUPER_ADMIN
+        ) {
+            $this->addError($attribute, 'No puedes degradar tu propio rol de Super Administrador.');
+        }
     }
 
     public function attributeLabels(): array

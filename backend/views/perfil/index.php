@@ -47,6 +47,7 @@ $this->params['breadcrumbs'][] = $this->title;
             [
                 'attribute' => 'genero_id',
                 'filter' => Genero::getLista(),
+                'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
                 'value' => static fn (Perfil $model) => $model->getGeneroNombre(),
             ],
             [

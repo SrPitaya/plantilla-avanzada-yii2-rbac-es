@@ -29,10 +29,10 @@ AppAsset::register($this);
 <header>
     <?php
     NavBar::begin([
-        'brandLabel' => Yii::$app->name,
+        'brandLabel' => 'Yii2 Admin',
         'brandUrl' => Yii::$app->homeUrl,
         'options' => [
-            'class' => 'navbar navbar-expand-md navbar-dark bg-dark fixed-top',
+            'class' => 'navbar navbar-expand-lg navbar-dark bg-dark fixed-top',
         ],
     ]);
 
@@ -73,7 +73,7 @@ AppAsset::register($this);
         echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
             . Html::submitButton(
                 'Cerrar sesión (' . Html::encode(Yii::$app->user->identity->username) . ')',
-                ['class' => 'btn btn-link logout text-decoration-none text-light']
+                ['class' => 'btn btn-link logout text-decoration-none text-light text-nowrap']
             )
             . Html::endForm();
     }

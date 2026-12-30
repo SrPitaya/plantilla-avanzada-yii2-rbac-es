@@ -43,16 +43,19 @@ $this->params['breadcrumbs'][] = $this->title;
                 'attribute' => 'role',
                 'label' => 'Rol RBAC',
                 'filter' => AuthItem::roleLabels(),
+                'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
                 'value' => static fn (User $model) => $model->getPrimaryRoleLabel(),
             ],
             [
                 'attribute' => 'status',
                 'filter' => User::getStatusList(),
+                'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
                 'value' => static fn (User $model) => $model->getStatusLabel(),
             ],
             [
                 'attribute' => 'tipo_usuario_id',
                 'filter' => TipoUsuario::getLista(),
+                'filterInputOptions' => ['class' => 'form-select', 'prompt' => 'Todos'],
                 'value' => static fn (User $model) => $model->getTipoUsuarioNombre(),
             ],
             [

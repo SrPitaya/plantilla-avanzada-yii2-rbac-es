@@ -13,6 +13,7 @@ return [
     'components' => [
         'cache' => [
             'class' => \yii\caching\FileCache::class,
+            'cachePath' => '@common/runtime/cache',
         ],
         'authManager' => [
             'class' => \yii\rbac\DbManager::class,
