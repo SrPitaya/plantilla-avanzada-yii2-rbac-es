@@ -3,15 +3,13 @@
 use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var common\models\Perfil $model */
+/** @var backend\models\RoleForm $model */
 
-$this->title = 'Crear Mi Perfil';
+$this->title = 'Editar Rol: ' . $model->label;
+$this->params['breadcrumbs'][] = ['label' => 'Roles y Permisos', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
-<div class="perfil-create">
-
+<div class="rbac-update">
     <h1><?= Html::encode($this->title) ?></h1>
-
     <?= $this->render('_form', ['model' => $model]) ?>
-
 </div>

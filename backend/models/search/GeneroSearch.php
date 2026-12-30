@@ -2,20 +2,17 @@
 
 namespace backend\models\search;
 
-use common\models\TipoUsuario;
+use common\models\Genero;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
-/**
- * Modelo de búsqueda para `common\models\TipoUsuario`.
- */
-class TipoUsuarioSearch extends TipoUsuario
+class GeneroSearch extends Genero
 {
     public function rules(): array
     {
         return [
             [['id'], 'integer'],
-            [['codigo', 'nombre'], 'safe'],
+            [['nombre'], 'safe'],
         ];
     }
 
@@ -26,8 +23,7 @@ class TipoUsuarioSearch extends TipoUsuario
 
     public function search(array $params): ActiveDataProvider
     {
-        $query = TipoUsuario::find();
-
+        $query = Genero::find();
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'sort' => ['defaultOrder' => ['id' => SORT_ASC]],
@@ -39,7 +35,6 @@ class TipoUsuarioSearch extends TipoUsuario
         }
 
         $query->andFilterWhere(['id' => $this->id])
-            ->andFilterWhere(['like', 'codigo', $this->codigo])
             ->andFilterWhere(['like', 'nombre', $this->nombre]);
 
         return $dataProvider;

@@ -2,14 +2,14 @@
 
 namespace frontend\models;
 
-use common\models\TipoUsuario;
 use common\models\User;
-use common\rbac\AuthItem;
 use Yii;
 use yii\base\Model;
 
 /**
- * Formulario de registro de usuarios en frontend.
+ * Formulario de registro de usuarios públicos en frontend.
+ * Por seguridad, un usuario registrado desde el portal público NO recibe
+ * acceso al backend hasta que un administrador le asigne un rol interno.
  */
 class SignupForm extends Model
 {
@@ -45,46 +45,21 @@ class SignupForm extends Model
         ];
     }
 
-    /**
-     * Registra al usuario en estado `STATUS_INACTIVE`, le asigna el rol `usuario`
-     * en RBAC dentro de una transacción y envía el correo de verificación.
-     */
     public function signup(): ?bool
     {
         if (!$this->validate()) {
             return null;
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
-            $user = new User();
-            $user->username = $this->username;
-            $user->email = $this->email;
-            $user->status = User::STATUS_INACTIVE;
-            $user->tipo_usuario_id = TipoUsuario::getDefaultId();
-            $user->setPassword($this->password);
-            $user->generateAuthKey();
-            $user->generateEmailVerificationToken();
+        $user = new User();
+        $user->username = $this->username;
+        $user->email = $this->email;
+        $user->status = User::STATUS_INACTIVE;
+        $user->setPassword($this->password);
+        $user->generateAuthKey();
+        $user->generateEmailVerificationToken();
 
-            if (!$user->save()) {
-                $transaction->rollBack();
-                return false;
-            }
-
-            $auth = Yii::$app->authManager;
-            if ($auth !== null && ($role = $auth->getRole(AuthItem::ROLE_USUARIO)) !== null) {
-                $auth->revokeAll($user->id);
-                $auth->assign($role, $user->id);
-            }
-
-            $transaction->commit();
-        } catch (\Throwable $e) {
-            $transaction->rollBack();
-            Yii::error($e->getMessage(), __METHOD__);
-            return false;
-        }
-
-        return $this->sendEmail($user);
+        return $user->save() && $this->sendEmail($user);
     }
 
     protected function sendEmail(User $user): bool

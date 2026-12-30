@@ -2,7 +2,6 @@
 
 namespace console\controllers;
 
-use common\models\TipoUsuario;
 use common\models\User;
 use common\rbac\AuthItem;
 use Yii;
@@ -16,7 +15,7 @@ use yii\helpers\Console;
 class UserController extends Controller
 {
     /**
-     * Crea un usuario Super Administrador activo con plan Pago sin tocar PHPMyAdmin.
+     * Crea un usuario Super Administrador activo desde terminal.
      *
      * Uso: php yii user/create-admin <username> <email> <password>
      */
@@ -25,12 +24,6 @@ class UserController extends Controller
         if (User::find()->where(['username' => $username])->orWhere(['email' => $email])->exists()) {
             $this->stderr("Ya existe un usuario con ese nombre de usuario o correo.\n", Console::FG_RED);
             return ExitCode::DATAERR;
-        }
-
-        $tipoPago = TipoUsuario::findOne(['codigo' => TipoUsuario::CODIGO_PAGO]);
-        if ($tipoPago === null) {
-            $this->stderr("No existe el tipo de usuario 'pago'. Ejecuta `php yii migrate` primero.\n", Console::FG_RED);
-            return ExitCode::CONFIG;
         }
 
         $auth = Yii::$app->authManager;
@@ -46,7 +39,6 @@ class UserController extends Controller
             $user->username = $username;
             $user->email = $email;
             $user->status = User::STATUS_ACTIVE;
-            $user->tipo_usuario_id = $tipoPago->id;
             $user->setPassword($password);
             $user->generateAuthKey();
 
@@ -71,7 +63,7 @@ class UserController extends Controller
     /**
      * Reemplaza el rol RBAC de un usuario existente.
      *
-     * Uso: php yii user/assign-role <username> <usuario|admin|superAdmin>
+     * Uso: php yii user/assign-role <username> <roleName>
      */
     public function actionAssignRole(string $username, string $roleName): int
     {

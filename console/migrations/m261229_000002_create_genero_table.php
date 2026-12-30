@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Crea la tabla catálogo `{{%genero}}`.
  */
-class m261229_000003_create_genero_table extends Migration
+class m261229_000002_create_genero_table extends Migration
 {
     public function safeUp()
     {

@@ -13,7 +13,7 @@ use yii\widgets\Pjax;
 /** @var backend\models\search\PerfilSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Perfiles';
+$this->title = 'Perfiles del Equipo';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="perfil-index">
@@ -21,7 +21,12 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Crear Perfil', ['create'], ['class' => 'btn btn-success']) ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES)): ?>
+            <?= Html::a('Crear Perfil', ['create'], ['class' => 'btn btn-success me-2']) ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_GENEROS)): ?>
+            <?= Html::a('Catálogo de Géneros', ['/genero/index'], ['class' => 'btn btn-outline-secondary']) ?>
+        <?php endif; ?>
     </p>
 
     <?php Pjax::begin(); ?>
@@ -53,8 +58,8 @@ $this->params['breadcrumbs'][] = $this->title;
             [
                 'class' => ActionColumn::class,
                 'visibleButtons' => [
-                    'update' => static fn () => Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES),
-                    'delete' => static fn () => Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES),
+                    'update' => static fn () => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
+                    'delete' => static fn () => Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES),
                 ],
             ],
         ],

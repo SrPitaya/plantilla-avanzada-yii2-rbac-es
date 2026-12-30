@@ -29,7 +29,7 @@ AppAsset::register($this);
 <header>
     <?php
     NavBar::begin([
-        'brandLabel' => 'Yii2 Admin',
+        'brandLabel' => 'Yii2 Panel',
         'brandUrl' => Yii::$app->homeUrl,
         'options' => [
             'class' => 'navbar navbar-expand-lg navbar-dark bg-dark fixed-top',
@@ -40,33 +40,33 @@ AppAsset::register($this);
         ['label' => 'Inicio', 'url' => ['/site/index']],
     ];
 
-    if (Yii::$app->user->can(AuthItem::PERM_MANAGE_USERS)) {
+    if (Yii::$app->user->can(AuthItem::PERM_VIEW_USERS)) {
         $menuItems[] = ['label' => 'Usuarios', 'url' => ['/user/index']];
     }
-    if (Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES)) {
+    if (Yii::$app->user->can(AuthItem::PERM_VIEW_PERFILES)) {
         $menuItems[] = ['label' => 'Perfiles', 'url' => ['/perfil/index']];
     }
-    if (Yii::$app->user->can(AuthItem::PERM_ACCESS_BACKEND)) {
-        $menuItems[] = ['label' => 'Tipos de Usuario', 'url' => ['/tipo-usuario/index']];
+    if (Yii::$app->user->can(AuthItem::PERM_MANAGE_ROLES)) {
+        $menuItems[] = ['label' => 'Roles y Permisos', 'url' => ['/rbac/index']];
     }
-    if (Yii::$app->user->can(AuthItem::PERM_ASSIGN_ROLES)) {
-        $menuItems[] = ['label' => 'RBAC', 'url' => ['/rbac/index']];
+    if (!Yii::$app->user->isGuest) {
+        $menuItems[] = ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil']];
     }
     $menuItems[] = [
-        'label' => 'Ir al Frontend',
+        'label' => 'Sitio Público',
         'url' => Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']),
         'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
     ];
 
     echo Nav::widget([
-        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
+        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-lg-0'],
         'items' => $menuItems,
     ]);
 
     if (Yii::$app->user->isGuest) {
         echo Html::tag(
             'div',
-            Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link text-decoration-none text-light']),
+            Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link text-decoration-none text-light text-nowrap']),
             ['class' => 'd-flex']
         );
     } else {

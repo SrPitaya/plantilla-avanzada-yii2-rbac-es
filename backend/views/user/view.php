@@ -8,7 +8,7 @@ use yii\widgets\DetailView;
 /** @var common\models\User $model */
 
 $this->title = $model->username;
-$this->params['breadcrumbs'][] = ['label' => 'Usuarios', 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label' => 'Usuarios / Trabajadores', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="user-view">
@@ -18,15 +18,15 @@ $this->params['breadcrumbs'][] = $this->title;
     <p>
         <?php if (Yii::$app->user->can(AuthItem::PERM_UPDATE_USERS)): ?>
             <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-            <?php if ((int) $model->id !== (int) Yii::$app->user->id): ?>
-                <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
-                    'class' => 'btn btn-danger',
-                    'data' => [
-                        'confirm' => '¿Estás seguro de eliminar este usuario?',
-                        'method' => 'post',
-                    ],
-                ]) ?>
-            <?php endif; ?>
+        <?php endif; ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_DELETE_USERS) && (int) $model->id !== (int) Yii::$app->user->id): ?>
+            <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
+                'class' => 'btn btn-danger',
+                'data' => [
+                    'confirm' => '¿Estás seguro de eliminar este usuario?',
+                    'method' => 'post',
+                ],
+            ]) ?>
         <?php endif; ?>
     </p>
 
@@ -37,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'username',
             'email:email',
             [
-                'label' => 'Rol RBAC',
+                'label' => 'Rol / Puesto',
                 'value' => $model->getPrimaryRoleLabel(),
             ],
             [
@@ -45,14 +45,12 @@ $this->params['breadcrumbs'][] = $this->title;
                 'value' => $model->getStatusLabel(),
             ],
             [
-                'attribute' => 'tipo_usuario_id',
-                'value' => $model->getTipoUsuarioNombre(),
-            ],
-            [
                 'label' => 'Perfil',
                 'format' => 'raw',
                 'value' => $model->perfil
-                    ? Html::a(Html::encode($model->perfil->getNombreCompleto()), ['/perfil/view', 'id' => $model->perfil->id])
+                    ? (Yii::$app->user->can(AuthItem::PERM_VIEW_PERFILES)
+                        ? Html::a(Html::encode($model->perfil->getNombreCompleto()), ['/perfil/view', 'id' => $model->perfil->id])
+                        : Html::encode($model->perfil->getNombreCompleto()))
                     : null,
             ],
             'created_at:datetime',

@@ -25,7 +25,7 @@ class SignupFormTest extends \Codeception\Test\Unit
         ]);
     }
 
-    public function testCorrectSignup(): void
+    public function testCorrectSignupCreatesPublicInactiveUserWithoutBackendRole(): void
     {
         $model = new SignupForm([
             'username' => 'some_username',
@@ -33,8 +33,7 @@ class SignupFormTest extends \Codeception\Test\Unit
             'password' => 'some_password',
         ]);
 
-        $result = $model->signup();
-        verify($result)->notEmpty();
+        verify($model->signup())->notEmpty();
 
         /** @var User $user */
         $user = $this->tester->grabRecord(User::class, [
@@ -44,7 +43,7 @@ class SignupFormTest extends \Codeception\Test\Unit
         ]);
 
         verify($user)->notNull();
-        verify(Yii::$app->authManager->getAssignment(AuthItem::ROLE_USUARIO, $user->id))->notNull();
+        verify(Yii::$app->authManager->checkAccess($user->id, AuthItem::PERM_ACCESS_BACKEND))->false();
 
         $this->tester->seeEmailIsSent();
         $mail = $this->tester->grabLastSentEmail();

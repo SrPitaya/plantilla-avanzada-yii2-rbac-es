@@ -8,7 +8,7 @@ use yii\widgets\DetailView;
 /** @var common\models\Perfil $model */
 
 $this->title = $model->user ? $model->user->username : $model->getNombreCompleto();
-$this->params['breadcrumbs'][] = ['label' => 'Perfiles', 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label' => 'Perfiles del Equipo', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="perfil-view">
@@ -16,7 +16,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?php if (Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES)): ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_PERFILES)): ?>
             <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
             <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',

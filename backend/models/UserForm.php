@@ -2,19 +2,15 @@
 
 namespace backend\models;
 
-use common\models\TipoUsuario;
 use common\models\User;
 use common\rbac\AuthItem;
 use Yii;
 use yii\base\Model;
 
 /**
- * Form Model dedicado para crear y actualizar usuarios desde el backend.
- *
- * - Declara explícitamente sus escenarios (`create` y `update`) como exige `yii\base\Model::scenarios()`.
- * - Gestiona el hash de contraseña y auth_key correctamente.
- * - Asigna el rol RBAC dentro de una transacción con `Yii::$app->authManager`.
- * - Impide escalación de privilegios y bloqueo accidental de la propia cuenta administradora.
+ * Form Model dedicado para crear y editar usuarios/trabajadores en el backend.
+ * Lee dinámicamente TODOS los roles de `Yii::$app->authManager` (incluyendo los creados en `/rbac`)
+ * e impide escalación de privilegios o bloqueo accidental del propio superAdmin.
  */
 class UserForm extends Model
 {
@@ -25,31 +21,28 @@ class UserForm extends Model
     public $email;
     public $password;
     public $status = User::STATUS_ACTIVE;
-    public $tipo_usuario_id;
-    public $role = AuthItem::ROLE_USUARIO;
+    public $role = AuthItem::ROLE_OPERADOR;
 
     private User $_user;
-    private bool $_canAssignAdminRoles;
+    private bool $_canManageRoles;
 
-    public function __construct(?User $user = null, ?bool $canAssignAdminRoles = null, array $config = [])
+    public function __construct(?User $user = null, ?bool $canManageRoles = null, array $config = [])
     {
         $this->_user = $user ?? new User();
-        $this->_canAssignAdminRoles = $canAssignAdminRoles ?? (
-            Yii::$app->has('user', true) && Yii::$app->user->can(AuthItem::PERM_ASSIGN_ROLES)
+        $this->_canManageRoles = $canManageRoles ?? (
+            Yii::$app->has('user', true) && Yii::$app->user->can(AuthItem::PERM_MANAGE_ROLES)
         );
 
         if ($this->_user->isNewRecord) {
             $this->scenario = self::SCENARIO_CREATE;
-            $this->tipo_usuario_id = TipoUsuario::getDefaultId();
             $this->status = User::STATUS_ACTIVE;
-            $this->role = AuthItem::ROLE_USUARIO;
+            $this->role = AuthItem::ROLE_OPERADOR;
         } else {
             $this->scenario = self::SCENARIO_UPDATE;
             $this->username = $this->_user->username;
             $this->email = $this->_user->email;
             $this->status = $this->_user->status;
-            $this->tipo_usuario_id = $this->_user->tipo_usuario_id;
-            $this->role = $this->_user->getPrimaryRoleName() ?? AuthItem::ROLE_USUARIO;
+            $this->role = $this->_user->getPrimaryRoleName() ?? '';
         }
 
         parent::__construct($config);
@@ -58,7 +51,7 @@ class UserForm extends Model
     public function scenarios(): array
     {
         $scenarios = parent::scenarios();
-        $attributes = ['username', 'email', 'password', 'status', 'tipo_usuario_id', 'role'];
+        $attributes = ['username', 'email', 'password', 'status', 'role'];
         $scenarios[self::SCENARIO_CREATE] = $attributes;
         $scenarios[self::SCENARIO_UPDATE] = $attributes;
 
@@ -77,19 +70,31 @@ class UserForm extends Model
 
     /**
      * Roles que el usuario autenticado tiene permitido asignar.
+     * Quien no tenga `manageRoles` no puede asignar `superAdmin` ni roles con `manageRoles`.
      *
      * @return array<string, string>
      */
     public function getAssignableRoles(): array
     {
-        $all = AuthItem::roleLabels();
-        if ($this->_canAssignAdminRoles) {
+        $all = AuthItem::getDynamicRoleList();
+        if ($this->_canManageRoles) {
             return $all;
         }
 
-        return [
-            AuthItem::ROLE_USUARIO => $all[AuthItem::ROLE_USUARIO],
-        ];
+        $auth = Yii::$app->authManager;
+        $filtered = [];
+        foreach ($all as $roleName => $label) {
+            if ($roleName === AuthItem::ROLE_SUPER_ADMIN) {
+                continue;
+            }
+            $perms = $auth ? $auth->getPermissionsByRole($roleName) : [];
+            if (isset($perms[AuthItem::PERM_MANAGE_ROLES])) {
+                continue;
+            }
+            $filtered[$roleName] = $label;
+        }
+
+        return $filtered;
     }
 
     public function rules(): array
@@ -98,7 +103,7 @@ class UserForm extends Model
 
         return [
             [['username', 'email'], 'trim'],
-            [['username', 'email', 'status', 'tipo_usuario_id', 'role'], 'required'],
+            [['username', 'email', 'status'], 'required'],
             ['username', 'string', 'min' => 2, 'max' => 255],
             [
                 'username',
@@ -120,9 +125,8 @@ class UserForm extends Model
             ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength'] ?? 8, 'skipOnEmpty' => true],
             ['status', 'in', 'range' => array_keys(User::getStatusList())],
             ['status', 'validateSelfProtection', 'on' => self::SCENARIO_UPDATE],
-            ['tipo_usuario_id', 'integer'],
-            ['tipo_usuario_id', 'exist', 'targetClass' => TipoUsuario::class, 'targetAttribute' => ['tipo_usuario_id' => 'id']],
-            ['role', 'in', 'range' => array_keys($this->getAssignableRoles()), 'message' => 'No tienes permisos para asignar ese rol.'],
+            ['role', 'default', 'value' => ''],
+            ['role', 'in', 'range' => array_keys($this->getAssignableRoles()), 'skipOnEmpty' => true, 'message' => 'No tienes permisos para asignar ese rol.'],
             ['role', 'validateSelfRoleProtection', 'on' => self::SCENARIO_UPDATE],
         ];
     }
@@ -161,8 +165,7 @@ class UserForm extends Model
             'email' => Yii::t('app', 'Correo Electrónico'),
             'password' => Yii::t('app', 'Contraseña'),
             'status' => Yii::t('app', 'Estado'),
-            'tipo_usuario_id' => Yii::t('app', 'Tipo de Usuario'),
-            'role' => Yii::t('app', 'Rol RBAC'),
+            'role' => Yii::t('app', 'Rol / Puesto'),
         ];
     }
 
@@ -178,7 +181,6 @@ class UserForm extends Model
             $user->username = $this->username;
             $user->email = $this->email;
             $user->status = (int) $this->status;
-            $user->tipo_usuario_id = (int) $this->tipo_usuario_id;
 
             if ($user->isNewRecord) {
                 $user->generateAuthKey();
@@ -195,14 +197,16 @@ class UserForm extends Model
 
             $auth = Yii::$app->authManager;
             if ($auth !== null) {
-                $roleObj = $auth->getRole($this->role);
-                if ($roleObj === null) {
-                    $this->addError('role', 'El rol seleccionado no existe en RBAC.');
-                    $transaction->rollBack();
-                    return false;
-                }
                 $auth->revokeAll($user->id);
-                $auth->assign($roleObj, $user->id);
+                if (!empty($this->role)) {
+                    $roleObj = $auth->getRole((string) $this->role);
+                    if ($roleObj === null) {
+                        $this->addError('role', 'El rol seleccionado no existe en RBAC.');
+                        $transaction->rollBack();
+                        return false;
+                    }
+                    $auth->assign($roleObj, $user->id);
+                }
             }
 
             $transaction->commit();

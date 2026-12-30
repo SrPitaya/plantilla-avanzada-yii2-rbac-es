@@ -11,7 +11,7 @@ use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Gestión CRUD de usuarios del backend con `UserForm` y RBAC nativo.
+ * Gestión CRUD de usuarios/trabajadores del backend con permisos granulares RBAC.
  */
 class UserController extends BaseAdminController
 {
@@ -19,14 +19,24 @@ class UserController extends BaseAdminController
     {
         return [
             [
-                'actions' => ['index', 'view', 'create'],
+                'actions' => ['index', 'view'],
                 'allow' => true,
-                'roles' => [AuthItem::PERM_MANAGE_USERS],
+                'roles' => [AuthItem::PERM_VIEW_USERS],
             ],
             [
-                'actions' => ['update', 'delete'],
+                'actions' => ['create'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_CREATE_USERS],
+            ],
+            [
+                'actions' => ['update'],
                 'allow' => true,
                 'roles' => [AuthItem::PERM_UPDATE_USERS],
+            ],
+            [
+                'actions' => ['delete'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_DELETE_USERS],
             ],
         ];
     }

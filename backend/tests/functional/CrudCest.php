@@ -6,7 +6,6 @@ use backend\tests\FunctionalTester;
 use common\fixtures\UserFixture;
 use common\models\Genero;
 use common\models\Perfil;
-use common\models\TipoUsuario;
 use common\models\User;
 use common\rbac\AuthItem;
 use Yii;
@@ -34,86 +33,53 @@ class CrudCest
         return $user;
     }
 
-    public function superAdminFullUserPerfilTipoUsuarioAndRbacCrud(FunctionalTester $I): void
+    public function superAdminManagesCustomRolesUsersPerfilesAndGeneros(FunctionalTester $I): void
     {
         $superAdmin = $this->loginAsRole($I, AuthItem::ROLE_SUPER_ADMIN);
 
-        // 1. RBAC audit page
-        $I->amOnRoute('/rbac/index');
-        $I->see('RBAC (Roles, Permisos y Reglas)', 'h1');
-        $I->see('superAdmin');
-        $I->see('isOwner');
-        $I->see('isPaidUser');
-
-        // 2. User Create
-        $I->amOnRoute('/user/create');
+        // 1. Crear rol personalizado con checkboxes desde /rbac/create
+        $I->amOnRoute('/rbac/create');
+        $I->see('Crear Nuevo Rol', 'h1');
         $I->submitForm('main form', [
-            'UserForm[username]' => 'crud_tester',
-            'UserForm[email]' => 'crud_tester@example.com',
+            'RoleForm[label]' => 'Soporte QA',
+            'RoleForm[description]' => 'Solo consulta usuarios y edita su propio perfil',
+            'RoleForm[permissions]' => [AuthItem::PERM_ACCESS_BACKEND, AuthItem::PERM_VIEW_USERS],
+        ]);
+        $I->see('Rol "Soporte QA" creado correctamente.');
+
+        // 2. Crear trabajador asignándole el rol recién creado
+        $I->amOnRoute('/user/create');
+        $I->see('Soporte QA');
+        $I->submitForm('main form', [
+            'UserForm[username]' => 'soporte_user',
+            'UserForm[email]' => 'soporte@example.com',
             'UserForm[password]' => 'SecretPass123!',
-            'UserForm[role]' => AuthItem::ROLE_USUARIO,
+            'UserForm[role]' => 'soporte_qa',
             'UserForm[status]' => (string) User::STATUS_ACTIVE,
-            'UserForm[tipo_usuario_id]' => (string) TipoUsuario::getDefaultId(),
         ]);
         $I->see('Usuario creado correctamente.');
-        $createdUser = User::findOne(['username' => 'crud_tester']);
+        $createdUser = User::findOne(['username' => 'soporte_user']);
         verify($createdUser)->notNull();
 
-        // 3. User Update with blank password (regression check for SCENARIO_UPDATE)
+        // 3. Actualizar usuario con contraseña en blanco
         $I->amOnRoute('/user/update', ['id' => $createdUser->id]);
         $I->submitForm('main form', [
-            'UserForm[username]' => 'crud_tester',
-            'UserForm[email]' => 'crud_tester_updated@example.com',
+            'UserForm[username]' => 'soporte_user',
+            'UserForm[email]' => 'soporte_updated@example.com',
             'UserForm[password]' => '',
-            'UserForm[role]' => AuthItem::ROLE_USUARIO,
+            'UserForm[role]' => 'soporte_qa',
             'UserForm[status]' => (string) User::STATUS_ACTIVE,
-            'UserForm[tipo_usuario_id]' => (string) TipoUsuario::getDefaultId(),
         ]);
         $I->see('Usuario actualizado correctamente.');
-        $I->see('crud_tester_updated@example.com');
 
-        // 4. Perfil Create & Update
-        $genero = Genero::find()->one();
-        $I->amOnRoute('/perfil/create');
+        // 4. Catálogo de Géneros CRUD
+        $I->amOnRoute('/genero/create');
         $I->submitForm('main form', [
-            'Perfil[user_id]' => (string) $createdUser->id,
-            'Perfil[nombre]' => 'Lucia',
-            'Perfil[apellido]' => 'Vega',
-            'Perfil[fecha_nacimiento]' => '1994-07-12',
-            'Perfil[genero_id]' => (string) $genero->id,
+            'Genero[nombre]' => 'Otro QA',
         ]);
-        $I->see('Perfil creado correctamente.');
-        $perfil = Perfil::findOne(['user_id' => $createdUser->id]);
-        verify($perfil)->notNull();
+        $I->see('Género creado correctamente.');
 
-        $I->amOnRoute('/perfil/update', ['id' => $perfil->id]);
-        $I->submitForm('main form', [
-            'Perfil[nombre]' => 'Lucia Elena',
-            'Perfil[apellido]' => 'Vega',
-            'Perfil[fecha_nacimiento]' => '1994-07-12',
-            'Perfil[genero_id]' => (string) $genero->id,
-        ]);
-        $I->see('Perfil actualizado correctamente.');
-        $I->see('Lucia Elena');
-
-        // 5. TipoUsuario Create & Update
-        $I->amOnRoute('/tipo-usuario/create');
-        $I->submitForm('main form', [
-            'TipoUsuario[codigo]' => 'empresarial',
-            'TipoUsuario[nombre]' => 'Empresarial',
-        ]);
-        $I->see('Tipo de usuario creado correctamente.');
-        $tipo = TipoUsuario::findOne(['codigo' => 'empresarial']);
-        verify($tipo)->notNull();
-
-        $I->amOnRoute('/tipo-usuario/update', ['id' => $tipo->id]);
-        $I->submitForm('main form', [
-            'TipoUsuario[codigo]' => 'empresarial',
-            'TipoUsuario[nombre]' => 'Empresarial Plus',
-        ]);
-        $I->see('Tipo de usuario actualizado correctamente.');
-
-        // 6. Self-protection check: superAdmin cannot deactivate own account
+        // 5. Auto-protección del superAdmin
         $I->amOnRoute('/user/update', ['id' => $superAdmin->id]);
         $I->submitForm('main form', [
             'UserForm[username]' => $superAdmin->username,
@@ -121,25 +87,56 @@ class CrudCest
             'UserForm[password]' => '',
             'UserForm[role]' => AuthItem::ROLE_SUPER_ADMIN,
             'UserForm[status]' => (string) User::STATUS_INACTIVE,
-            'UserForm[tipo_usuario_id]' => (string) $superAdmin->tipo_usuario_id,
         ]);
         $I->see('No puedes desactivar o eliminar tu propia cuenta activa.');
+
+        // Limpiar rol temporal creado en auth_item
+        $auth = Yii::$app->authManager;
+        $auth->revokeAll($createdUser->id);
+        if (($r = $auth->getRole('soporte_qa')) !== null) {
+            $auth->remove($r);
+        }
     }
 
-    public function adminCannotAccessSuperAdminRoutes(FunctionalTester $I): void
+    public function operadorCanEditOwnPerfilButCannotAccessAdminModules(FunctionalTester $I): void
     {
-        $admin = $this->loginAsRole($I, AuthItem::ROLE_ADMIN);
+        $operador = $this->loginAsRole($I, AuthItem::ROLE_OPERADOR);
+        $genero = Genero::find()->one();
 
+        // Puede entrar a Mi Perfil y crearlo
+        $I->amOnRoute('/perfil/mi-perfil');
+        $I->see('Completar Mi Perfil', 'h1');
+        $I->submitForm('main form', [
+            'Perfil[nombre]' => 'Carlos',
+            'Perfil[apellido]' => 'Mendez',
+            'Perfil[fecha_nacimiento]' => '1996-08-14',
+            'Perfil[genero_id]' => (string) $genero->id,
+        ]);
+        $I->see('Tu perfil se creó correctamente.');
+        $I->see('Carlos');
+
+        // Puede editar su propio perfil (OwnerRule)
+        $I->amOnRoute('/perfil/editar-mi-perfil');
+        $I->submitForm('main form', [
+            'Perfil[nombre]' => 'Carlos Alberto',
+            'Perfil[apellido]' => 'Mendez',
+            'Perfil[fecha_nacimiento]' => '1996-08-14',
+            'Perfil[genero_id]' => (string) $genero->id,
+        ]);
+        $I->see('Tu perfil se actualizó correctamente.');
+        $I->see('Carlos Alberto');
+
+        // NO puede ver otros perfiles ni usuarios ni RBAC ni géneros (403)
         $I->amOnRoute('/user/index');
-        $I->seeResponseCodeIs(200);
+        $I->seeResponseCodeIs(403);
 
-        $I->amOnRoute('/user/update', ['id' => $admin->id]);
+        $I->amOnRoute('/perfil/index');
         $I->seeResponseCodeIs(403);
 
         $I->amOnRoute('/rbac/index');
         $I->seeResponseCodeIs(403);
 
-        $I->amOnRoute('/tipo-usuario/create');
+        $I->amOnRoute('/genero/index');
         $I->seeResponseCodeIs(403);
     }
 }

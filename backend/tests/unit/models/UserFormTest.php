@@ -3,7 +3,6 @@
 namespace backend\tests\unit\models;
 
 use backend\models\UserForm;
-use common\models\TipoUsuario;
 use common\models\User;
 use common\rbac\AuthItem;
 use Yii;
@@ -17,7 +16,6 @@ class UserFormTest extends \Codeception\Test\Unit
         $form->email = 'new_admin_' . uniqid() . '@example.com';
         $form->password = 'Password123!';
         $form->status = User::STATUS_ACTIVE;
-        $form->tipo_usuario_id = TipoUsuario::getDefaultId();
         $form->role = AuthItem::ROLE_ADMIN;
 
         verify($form->save())->true();
@@ -27,7 +25,7 @@ class UserFormTest extends \Codeception\Test\Unit
         verify($user->auth_key)->notEmpty();
         verify($user->validatePassword('Password123!'))->true();
         verify(Yii::$app->authManager->checkAccess($user->id, AuthItem::PERM_ACCESS_BACKEND))->true();
-        verify(Yii::$app->authManager->checkAccess($user->id, AuthItem::PERM_ASSIGN_ROLES))->false();
+        verify(Yii::$app->authManager->checkAccess($user->id, AuthItem::PERM_MANAGE_ROLES))->false();
     }
 
     public function testUpdateUserWithBlankPasswordKeepsExistingHash(): void
@@ -37,8 +35,7 @@ class UserFormTest extends \Codeception\Test\Unit
         $create->email = 'upd_user_' . uniqid() . '@example.com';
         $create->password = 'InitialPassword1!';
         $create->status = User::STATUS_ACTIVE;
-        $create->tipo_usuario_id = TipoUsuario::getDefaultId();
-        $create->role = AuthItem::ROLE_USUARIO;
+        $create->role = AuthItem::ROLE_OPERADOR;
         verify($create->save())->true();
 
         $user = $create->getUser();
@@ -65,8 +62,7 @@ class UserFormTest extends \Codeception\Test\Unit
         $create->email = 'pwd_user_' . uniqid() . '@example.com';
         $create->password = 'OldPassword1!';
         $create->status = User::STATUS_ACTIVE;
-        $create->tipo_usuario_id = TipoUsuario::getDefaultId();
-        $create->role = AuthItem::ROLE_USUARIO;
+        $create->role = AuthItem::ROLE_OPERADOR;
         verify($create->save())->true();
 
         $user = $create->getUser();
@@ -79,14 +75,13 @@ class UserFormTest extends \Codeception\Test\Unit
         verify($user->validatePassword('OldPassword1!'))->false();
     }
 
-    public function testAdminWithoutAssignRolesCannotEscalateToSuperAdmin(): void
+    public function testAdminWithoutManageRolesCannotEscalateToSuperAdmin(): void
     {
         $form = new UserForm(null, false);
         $form->username = 'escalation_' . uniqid();
         $form->email = 'escalation_' . uniqid() . '@example.com';
         $form->password = 'Password123!';
         $form->status = User::STATUS_ACTIVE;
-        $form->tipo_usuario_id = TipoUsuario::getDefaultId();
         $form->role = AuthItem::ROLE_SUPER_ADMIN;
 
         verify($form->save())->false();

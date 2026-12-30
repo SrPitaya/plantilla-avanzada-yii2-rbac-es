@@ -21,11 +21,9 @@ use yii\web\IdentityInterface;
  * @property string $email
  * @property string $auth_key
  * @property int $status
- * @property int $tipo_usuario_id
  * @property int $created_at
  * @property int $updated_at
  *
- * @property TipoUsuario $tipoUsuario
  * @property Perfil|null $perfil
  */
 class User extends ActiveRecord implements IdentityInterface
@@ -52,10 +50,6 @@ class User extends ActiveRecord implements IdentityInterface
             ['status', 'default', 'value' => self::STATUS_INACTIVE],
             ['status', 'in', 'range' => [self::STATUS_ACTIVE, self::STATUS_INACTIVE, self::STATUS_DELETED]],
 
-            ['tipo_usuario_id', 'default', 'value' => fn () => TipoUsuario::getDefaultId()],
-            ['tipo_usuario_id', 'integer'],
-            ['tipo_usuario_id', 'exist', 'skipOnError' => true, 'targetClass' => TipoUsuario::class, 'targetAttribute' => ['tipo_usuario_id' => 'id']],
-
             ['username', 'trim'],
             ['username', 'required'],
             ['username', 'unique'],
@@ -76,15 +70,12 @@ class User extends ActiveRecord implements IdentityInterface
             'username' => Yii::t('app', 'Usuario'),
             'email' => Yii::t('app', 'Correo Electrónico'),
             'status' => Yii::t('app', 'Estado'),
-            'tipo_usuario_id' => Yii::t('app', 'Tipo de Usuario'),
             'created_at' => Yii::t('app', 'Fecha de Creación'),
             'updated_at' => Yii::t('app', 'Última Actualización'),
         ];
     }
 
     /**
-     * Lista de estados nativos para dropdowns y filtros.
-     *
      * @return array<int, string>
      */
     public static function getStatusList(): array
@@ -193,24 +184,11 @@ class User extends ActiveRecord implements IdentityInterface
         $this->password_reset_token = null;
     }
 
-    public function getTipoUsuario(): ActiveQuery
-    {
-        return $this->hasOne(TipoUsuario::class, ['id' => 'tipo_usuario_id']);
-    }
-
-    public function getTipoUsuarioNombre(): string
-    {
-        return $this->tipoUsuario ? $this->tipoUsuario->nombre : Yii::t('app', 'Sin tipo');
-    }
-
     public function getPerfil(): ActiveQuery
     {
         return $this->hasOne(Perfil::class, ['user_id' => 'id']);
     }
 
-    /**
-     * Obtiene el rol RBAC principal asignado al usuario vía `authManager`.
-     */
     public function getPrimaryRoleName(): ?string
     {
         if ($this->id === null || Yii::$app->authManager === null) {
@@ -222,7 +200,7 @@ class User extends ActiveRecord implements IdentityInterface
             return null;
         }
 
-        foreach ([AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_USUARIO] as $priority) {
+        foreach ([AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_OPERADOR] as $priority) {
             if (isset($roles[$priority])) {
                 return $priority;
             }
@@ -233,11 +211,6 @@ class User extends ActiveRecord implements IdentityInterface
 
     public function getPrimaryRoleLabel(): string
     {
-        $role = $this->getPrimaryRoleName();
-        if ($role === null) {
-            return Yii::t('app', 'Sin rol');
-        }
-
-        return AuthItem::roleLabels()[$role] ?? $role;
+        return AuthItem::getRoleLabel($this->getPrimaryRoleName());
     }
 }

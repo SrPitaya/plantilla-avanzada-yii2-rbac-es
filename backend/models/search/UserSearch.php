@@ -8,7 +8,7 @@ use yii\data\ActiveDataProvider;
 use yii\db\Query;
 
 /**
- * Modelo de búsqueda para `common\models\User` compatible con los filtros nativos de `GridView`.
+ * Modelo de búsqueda para `common\models\User`.
  */
 class UserSearch extends User
 {
@@ -17,7 +17,7 @@ class UserSearch extends User
     public function rules(): array
     {
         return [
-            [['id', 'status', 'tipo_usuario_id'], 'integer'],
+            [['id', 'status'], 'integer'],
             [['username', 'email', 'role'], 'safe'],
         ];
     }
@@ -29,27 +29,15 @@ class UserSearch extends User
 
     public function search(array $params): ActiveDataProvider
     {
-        $query = User::find()->joinWith(['tipoUsuario', 'perfil']);
+        $query = User::find()->joinWith(['perfil']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'sort' => [
                 'defaultOrder' => ['id' => SORT_DESC],
-                'attributes' => [
-                    'id',
-                    'username',
-                    'email',
-                    'status',
-                    'created_at',
-                    'tipo_usuario_id' => [
-                        'asc' => ['tipo_usuario.nombre' => SORT_ASC],
-                        'desc' => ['tipo_usuario.nombre' => SORT_DESC],
-                    ],
-                ],
+                'attributes' => ['id', 'username', 'email', 'status', 'created_at'],
             ],
-            'pagination' => [
-                'pageSize' => 20,
-            ],
+            'pagination' => ['pageSize' => 20],
         ]);
 
         $this->load($params);
@@ -60,7 +48,6 @@ class UserSearch extends User
         $query->andFilterWhere([
             'user.id' => $this->id,
             'user.status' => $this->status,
-            'user.tipo_usuario_id' => $this->tipo_usuario_id,
         ]);
 
         $query->andFilterWhere(['like', 'user.username', $this->username])

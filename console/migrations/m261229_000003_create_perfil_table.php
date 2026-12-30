@@ -5,7 +5,7 @@ use yii\db\Migration;
 /**
  * Crea la tabla `{{%perfil}}` con relación 1:1 hacia `{{%user}}` y N:1 hacia `{{%genero}}`.
  */
-class m261229_000004_create_perfil_table extends Migration
+class m261229_000003_create_perfil_table extends Migration
 {
     public function safeUp()
     {

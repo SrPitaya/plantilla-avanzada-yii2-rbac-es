@@ -8,11 +8,16 @@ use common\models\User;
 use common\rbac\AuthItem;
 use Yii;
 use yii\helpers\ArrayHelper;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
- * Gestión CRUD de perfiles en el backend.
+ * Gestión de perfiles en backend:
+ * - `mi-perfil` y `editar-mi-perfil`: cualquier trabajador con `accessBackend` puede gestionar
+ *   ÚNICAMENTE su propio perfil (verificado por la regla RBAC `OwnerRule`).
+ * - `index`/`view`: requiere permiso `viewPerfiles`.
+ * - `create`/`update`/`delete`: requiere permiso `managePerfiles`.
  */
 class PerfilController extends BaseAdminController
 {
@@ -20,16 +25,68 @@ class PerfilController extends BaseAdminController
     {
         return [
             [
-                'actions' => ['index', 'view', 'create'],
+                'actions' => ['mi-perfil', 'editar-mi-perfil'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_ACCESS_BACKEND],
+            ],
+            [
+                'actions' => ['index', 'view'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_VIEW_PERFILES],
+            ],
+            [
+                'actions' => ['create', 'update', 'delete'],
                 'allow' => true,
                 'roles' => [AuthItem::PERM_MANAGE_PERFILES],
             ],
-            [
-                'actions' => ['update', 'delete'],
-                'allow' => true,
-                'roles' => [AuthItem::PERM_UPDATE_PERFILES],
-            ],
         ];
+    }
+
+    /**
+     * Muestra el perfil del trabajador autenticado (o lo lleva a crearlo si aún no tiene).
+     */
+    public function actionMiPerfil()
+    {
+        $model = Perfil::findOne(['user_id' => Yii::$app->user->id]);
+        if ($model === null) {
+            return $this->redirect(['editar-mi-perfil']);
+        }
+
+        if (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
+            throw new ForbiddenHttpException('No tienes permiso para ver este perfil.');
+        }
+
+        return $this->render('mi-perfil', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Crea o actualiza ÚNICAMENTE el perfil del trabajador autenticado (`OwnerRule`).
+     */
+    public function actionEditarMiPerfil()
+    {
+        $model = Perfil::findOne(['user_id' => Yii::$app->user->id]);
+        $isNew = $model === null;
+
+        if ($isNew) {
+            $model = new Perfil();
+            $model->user_id = (int) Yii::$app->user->id;
+        } elseif (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
+            throw new ForbiddenHttpException('Solo el propietario del perfil puede editarlo.');
+        }
+
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            $model->user_id = (int) Yii::$app->user->id;
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', $isNew ? 'Tu perfil se creó correctamente.' : 'Tu perfil se actualizó correctamente.');
+                return $this->redirect(['mi-perfil']);
+            }
+        }
+
+        return $this->render('editar-mi-perfil', [
+            'model' => $model,
+        ]);
     }
 
     public function actionIndex(): string
@@ -98,8 +155,6 @@ class PerfilController extends BaseAdminController
     }
 
     /**
-     * Lista de usuarios que aún no tienen perfil asignado.
-     *
      * @return array<int, string>
      */
     protected function getUsuariosSinPerfil(): array
