@@ -2,196 +2,129 @@
 
 namespace frontend\controllers;
 
+use common\models\Perfil;
+use common\rbac\AuthItem;
 use Yii;
-use frontend\models\Perfil;
-use frontend\models\search\PerfilSearch;
-use yii\web\Controller;
-use yii\web\NotFoundHttpException;
+use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
-use common\models\PermisosHelpers;
-use common\models\RegistrosHelpers;
+use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\web\Response;
 
 /**
- * PerfilController implements the CRUD actions for Perfil model.
+ * Gestión del perfil propio en frontend usando relaciones nativas y reglas RBAC.
  */
 class PerfilController extends Controller
 {
-    /**
-     * @inheritDoc
-     */
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             'access' => [
-                'class' => \yii\filters\AccessControl::class,
-                'only' => ['index', 'view', 'create', 'update', 'delete'],
+                'class' => AccessControl::class,
                 'rules' => [
                     [
-                        'actions' => ['index', 'view', 'create', 'update', 'delete'],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
-
                 ],
             ],
-
-            'access2' => [
-                'class' => \yii\filters\AccessControl::class,
-                'only' => ['index', 'view', 'create', 'update', 'delete'],
-                'rules' => [
-                    [
-                        'actions' => ['index', 'view', 'create', 'update', 'delete'],
-                        'allow' => true,
-                        'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirEstado('Activo');
-                        }
-                    ],
-
-                ],
-
-            ],
-
             'verbs' => [
                 'class' => VerbFilter::class,
                 'actions' => [
-                    'delete' => ['post'],
+                    'delete' => ['POST'],
                 ],
             ],
         ];
     }
 
-    /**
-     * Lists all Perfil models.
-     *
-     * @return string
-     */
     public function actionIndex()
     {
-
-        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
-
-            return $this->render('view', [
-
-                'model' => $this->findModel($ya_existe),
-
-            ]);
-        } else {
-
-            return $this->redirect(['create']);
-        }
+        return $this->actionView();
     }
 
-    /**
-     * Displays a single Perfil model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionView()
     {
-        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
-
-            return $this->render('view', [
-
-                'model' => $this->findModel($ya_existe),
-
-            ]);
-        } else {
-
+        $model = $this->findOwnPerfil();
+        if ($model === null) {
             return $this->redirect(['create']);
         }
+
+        if (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
+            throw new ForbiddenHttpException('No tienes permiso para ver este perfil.');
+        }
+
+        return $this->render('view', [
+            'model' => $model,
+        ]);
     }
 
-    /**
-     * Creates a new Perfil model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
     public function actionCreate()
     {
-        $model = new Perfil;
-
-        $model->user_id = \Yii::$app->user->identity->id;
-
-        if ($ya_existe = RegistrosHelpers::userTiene('perfil')) {
-
-            return $this->render('view', [
-
-                'model' => $this->findModel($ya_existe),
-
-            ]);
-        } elseif ($model->load(Yii::$app->request->post()) && $model->save()) {
-
+        if ($this->findOwnPerfil() !== null) {
             return $this->redirect(['view']);
-        } else {
-
-            return $this->render('create', [
-
-                'model' => $model,
-
-            ]);
         }
+
+        $model = new Perfil();
+        $model->user_id = (int) Yii::$app->user->id;
+
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            $model->user_id = (int) Yii::$app->user->id;
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Perfil creado correctamente.');
+                return $this->redirect(['view']);
+            }
+        }
+
+        return $this->render('create', [
+            'model' => $model,
+        ]);
     }
 
-    /**
-     * Updates an existing Perfil model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id ID
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionUpdate()
     {
-
-        PermisosHelpers::requerirUpgradeA('Pago');
-
-        if ($model =  Perfil::find()->where(['user_id' =>
-        Yii::$app->user->identity->id])->one()) {
-
-            if ($model->load(Yii::$app->request->post()) && $model->save()) {
-
-                return $this->redirect(['view']);
-            } else {
-
-                return $this->render('update', [
-                    'model' => $model,
-                ]);
-            }
-        } else {
-
-            throw new NotFoundHttpException('No Existe el Perfil.');
+        $model = $this->findOwnPerfil();
+        if ($model === null) {
+            throw new NotFoundHttpException('No existe un perfil para tu usuario.');
         }
+
+        // Evalúa PaidUserRule mediante RBAC nativo y detiene ejecución con `return`
+        if (!Yii::$app->user->can(AuthItem::PERM_UPDATE_OWN_PERFIL, ['model' => $model])) {
+            return $this->redirect(['upgrade/index']);
+        }
+
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            $model->user_id = (int) Yii::$app->user->id;
+            if ($model->save()) {
+                Yii::$app->session->setFlash('success', 'Perfil actualizado correctamente.');
+                return $this->redirect(['view']);
+            }
+        }
+
+        return $this->render('update', [
+            'model' => $model,
+        ]);
     }
 
-    /**
-     * Deletes an existing Perfil model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionDelete()
+    public function actionDelete(): Response
     {
-        $model =  Perfil::find()->where(['user_id' => Yii::$app->user->identity->id])->one();
+        if (!Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES)) {
+            throw new ForbiddenHttpException('No tienes permiso para eliminar tu perfil.');
+        }
 
-        $this->findModel($model->id)->delete();
+        $model = $this->findOwnPerfil();
+        if ($model === null) {
+            throw new NotFoundHttpException('No existe un perfil para eliminar.');
+        }
+
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Perfil eliminado correctamente.');
 
         return $this->redirect(['site/index']);
     }
-    /**
-     * Finds the Perfil model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
-     * @return Perfil the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
-    {
-        if (($model = Perfil::findOne(['id' => $id])) !== null) {
-            return $model;
-        }
 
-        throw new NotFoundHttpException('The requested page does not exist.');
+    protected function findOwnPerfil(): ?Perfil
+    {
+        return Perfil::findOne(['user_id' => Yii::$app->user->id]);
     }
 }

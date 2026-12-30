@@ -2,67 +2,37 @@
 
 namespace backend\controllers;
 
-use frontend\models\Perfil;
 use backend\models\search\PerfilSearch;
-use yii\web\Controller;
+use common\models\Perfil;
+use common\models\User;
+use common\rbac\AuthItem;
+use Yii;
+use yii\helpers\ArrayHelper;
 use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use common\models\PermisosHelpers;
+use yii\web\Response;
 
 /**
- * PerfilController implements the CRUD actions for Perfil model.
+ * Gestión CRUD de perfiles en el backend.
  */
-class PerfilController extends Controller
+class PerfilController extends BaseAdminController
 {
-    /**
-     * @inheritDoc
-     */
-    public function behaviors()
+    protected function accessRules(): array
     {
         return [
-
-            'access' => [
-                'class' => \yii\filters\AccessControl::class,
-                'only' => ['index', 'view', 'create', 'update', 'delete'],
-                'rules' => [
-                    [
-                        'actions' => ['index', 'create', 'view',],
-                        'allow' => true,
-                        'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirMinimoRol('Administrador')
-                                && PermisosHelpers::requerirEstado('Activo');
-                        }
-                    ],
-                    [
-                        'actions' => ['update', 'delete'],
-                        'allow' => true,
-                        'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirMinimoRol('SuperUsuario')
-                                && PermisosHelpers::requerirEstado('Activo');
-                        }
-                    ],
-
-                ],
-
+            [
+                'actions' => ['index', 'view', 'create'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_MANAGE_PERFILES],
             ],
-
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['post'],
-                ],
+            [
+                'actions' => ['update', 'delete'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_UPDATE_PERFILES],
             ],
         ];
     }
 
-    /**
-     * Lists all Perfil models.
-     *
-     * @return string
-     */
-    public function actionIndex()
+    public function actionIndex(): string
     {
         $searchModel = new PerfilSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
@@ -73,88 +43,75 @@ class PerfilController extends Controller
         ]);
     }
 
-    /**
-     * Displays a single Perfil model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionView($id)
+    public function actionView(int $id): string
     {
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
     }
 
-    /**
-     * Creates a new Perfil model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
     public function actionCreate()
     {
         $model = new Perfil();
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
-        } else {
-            $model->loadDefaultValues();
+        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Perfil creado correctamente.');
+            return $this->redirect(['view', 'id' => $model->id]);
         }
 
         return $this->render('create', [
             'model' => $model,
+            'usuariosDisponibles' => $this->getUsuariosSinPerfil(),
         ]);
     }
 
-    /**
-     * Updates an existing Perfil model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id ID
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionUpdate($id)
+    public function actionUpdate(int $id)
     {
         $model = $this->findModel($id);
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Perfil actualizado correctamente.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
         return $this->render('update', [
             'model' => $model,
+            'usuariosDisponibles' => [],
         ]);
     }
 
-    /**
-     * Deletes an existing Perfil model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionDelete($id)
+    public function actionDelete(int $id): Response
     {
         $this->findModel($id)->delete();
+        Yii::$app->session->setFlash('success', 'Perfil eliminado correctamente.');
 
         return $this->redirect(['index']);
     }
 
-    /**
-     * Finds the Perfil model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
-     * @return Perfil the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
+    protected function findModel(int $id): Perfil
     {
         if (($model = Perfil::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException('The requested page does not exist.');
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+    }
+
+    /**
+     * Lista de usuarios que aún no tienen perfil asignado.
+     *
+     * @return array<int, string>
+     */
+    protected function getUsuariosSinPerfil(): array
+    {
+        $usados = Perfil::find()->select('user_id');
+        $rows = User::find()
+            ->select(['id', 'username'])
+            ->where(['not in', 'id', $usados])
+            ->orderBy(['username' => SORT_ASC])
+            ->asArray()
+            ->all();
+
+        return ArrayHelper::map($rows, 'id', 'username');
     }
 }

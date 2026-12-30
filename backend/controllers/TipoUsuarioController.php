@@ -2,67 +2,36 @@
 
 namespace backend\controllers;
 
-use backend\models\TipoUsuario;
 use backend\models\search\TipoUsuarioSearch;
-use yii\web\Controller;
+use common\models\TipoUsuario;
+use common\rbac\AuthItem;
+use Yii;
+use yii\db\IntegrityException;
 use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use common\models\PermisosHelpers;
+use yii\web\Response;
 
 /**
- * TipoUsuarioController implements the CRUD actions for TipoUsuario model.
+ * Gestión CRUD del catálogo `TipoUsuario`.
  */
-class TipoUsuarioController extends Controller
+class TipoUsuarioController extends BaseAdminController
 {
-    /**
-     * @inheritDoc
-     */
-    public function behaviors()
-{
-   return [
-        
-    'access' => [
-           'class' => \yii\filters\AccessControl::class,
-           'only' => ['index', 'view','create', 'update', 'delete'],
-           'rules' => [
-               [
-                   'actions' => ['index', 'create', 'view',],
-                   'allow' => true,
-                   'roles' => ['@'],
-                   'matchCallback' => function ($rule, $action) {
-                    return PermisosHelpers::requerirMinimoRol('Administrador') 
-                    && PermisosHelpers::requerirEstado('Activo');
-                   }
-               ],
-                [
-                   'actions' => [ 'update', 'delete'],
-                   'allow' => true,
-                   'roles' => ['@'],
-                   'matchCallback' => function ($rule, $action) {
-                    return PermisosHelpers::requerirMinimoRol('SuperUsuario') 
-                    && PermisosHelpers::requerirEstado('Activo');
-                   }
-               ],
-                    
-           ],
-                
-       ],
-  
-      'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['post'],
-                ],
+    protected function accessRules(): array
+    {
+        return [
+            [
+                'actions' => ['index', 'view'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_ACCESS_BACKEND],
+            ],
+            [
+                'actions' => ['create', 'update', 'delete'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_MANAGE_CATALOGOS],
             ],
         ];
-}
+    }
 
-    /**
-     * Lists all TipoUsuario models.
-     *
-     * @return string
-     */
-    public function actionIndex()
+    public function actionIndex(): string
     {
         $searchModel = new TipoUsuarioSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
@@ -73,34 +42,20 @@ class TipoUsuarioController extends Controller
         ]);
     }
 
-    /**
-     * Displays a single TipoUsuario model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionView($id)
+    public function actionView(int $id): string
     {
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
     }
 
-    /**
-     * Creates a new TipoUsuario model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
     public function actionCreate()
     {
         $model = new TipoUsuario();
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
-        } else {
-            $model->loadDefaultValues();
+        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Tipo de usuario creado correctamente.');
+            return $this->redirect(['view', 'id' => $model->id]);
         }
 
         return $this->render('create', [
@@ -108,18 +63,12 @@ class TipoUsuarioController extends Controller
         ]);
     }
 
-    /**
-     * Updates an existing TipoUsuario model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id ID
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionUpdate($id)
+    public function actionUpdate(int $id)
     {
         $model = $this->findModel($id);
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Tipo de usuario actualizado correctamente.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -128,33 +77,30 @@ class TipoUsuarioController extends Controller
         ]);
     }
 
-    /**
-     * Deletes an existing TipoUsuario model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id ID
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionDelete($id)
+    public function actionDelete(int $id): Response
     {
-        $this->findModel($id)->delete();
+        $model = $this->findModel($id);
+        if (in_array($model->codigo, [TipoUsuario::CODIGO_GRATUITO, TipoUsuario::CODIGO_PAGO], true)) {
+            Yii::$app->session->setFlash('error', 'No se pueden eliminar los tipos de usuario base del sistema.');
+            return $this->redirect(['index']);
+        }
+
+        try {
+            $model->delete();
+            Yii::$app->session->setFlash('success', 'Tipo de usuario eliminado correctamente.');
+        } catch (IntegrityException $e) {
+            Yii::$app->session->setFlash('error', 'No se puede eliminar este tipo porque tiene usuarios asociados.');
+        }
 
         return $this->redirect(['index']);
     }
 
-    /**
-     * Finds the TipoUsuario model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id ID
-     * @return TipoUsuario the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
+    protected function findModel(int $id): TipoUsuario
     {
         if (($model = TipoUsuario::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException('The requested page does not exist.');
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
     }
 }

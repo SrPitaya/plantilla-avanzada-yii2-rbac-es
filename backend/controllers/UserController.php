@@ -2,67 +2,36 @@
 
 namespace backend\controllers;
 
-use common\models\User;
 use backend\models\search\UserSearch;
-use yii\web\Controller;
+use backend\models\UserForm;
+use common\models\User;
+use common\rbac\AuthItem;
+use Yii;
 use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use common\models\PermisosHelpers;
+use yii\web\Response;
 
 /**
- * UserController implements the CRUD actions for User model.
+ * Gestión CRUD de usuarios del backend con `UserForm` y RBAC nativo.
  */
-class UserController extends Controller
+class UserController extends BaseAdminController
 {
-    /**
-     * @inheritDoc
-     */
-    public function behaviors()
+    protected function accessRules(): array
     {
         return [
-
-            'access' => [
-                'class' => \yii\filters\AccessControl::class,
-                'only' => ['index', 'view', 'create', 'update', 'delete'],
-                'rules' => [
-                    [
-                        'actions' => ['index', 'create', 'view',],
-                        'allow' => true,
-                        'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirMinimoRol('Administrador')
-                                && PermisosHelpers::requerirEstado('Activo');
-                        }
-                    ],
-                    [
-                        'actions' => ['update', 'delete'],
-                        'allow' => true,
-                        'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirMinimoRol('SuperUsuario')
-                                && PermisosHelpers::requerirEstado('Activo');
-                        }
-                    ],
-
-                ],
-
+            [
+                'actions' => ['index', 'view', 'create'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_MANAGE_USERS],
             ],
-
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['post'],
-                ],
+            [
+                'actions' => ['update', 'delete'],
+                'allow' => true,
+                'roles' => [AuthItem::PERM_UPDATE_USERS],
             ],
         ];
     }
 
-    /**
-     * Lists all User models.
-     *
-     * @return string
-     */
-    public function actionIndex()
+    public function actionIndex(): string
     {
         $searchModel = new UserSearch();
         $dataProvider = $searchModel->search($this->request->queryParams);
@@ -73,88 +42,63 @@ class UserController extends Controller
         ]);
     }
 
-    /**
-     * Displays a single User model.
-     * @param int $id
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionView($id)
+    public function actionView(int $id): string
     {
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
     }
 
-    /**
-     * Creates a new User model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return string|\yii\web\Response
-     */
     public function actionCreate()
     {
-        $model = new User();
+        $form = new UserForm();
 
-        if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
-            }
-        } else {
-            $model->loadDefaultValues();
+        if ($this->request->isPost && $form->load($this->request->post()) && $form->save()) {
+            Yii::$app->session->setFlash('success', 'Usuario creado correctamente.');
+            return $this->redirect(['view', 'id' => $form->getUser()->id]);
         }
 
         return $this->render('create', [
-            'model' => $model,
+            'model' => $form,
         ]);
     }
 
-    /**
-     * Updates an existing User model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param int $id
-     * @return string|\yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionUpdate($id)
+    public function actionUpdate(int $id)
     {
-        $model = $this->findModel($id);
+        $user = $this->findModel($id);
+        $form = new UserForm($user);
 
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($this->request->isPost && $form->load($this->request->post()) && $form->save()) {
+            Yii::$app->session->setFlash('success', 'Usuario actualizado correctamente.');
+            return $this->redirect(['view', 'id' => $user->id]);
         }
 
         return $this->render('update', [
-            'model' => $model,
+            'model' => $form,
         ]);
     }
 
-    /**
-     * Deletes an existing User model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param int $id
-     * @return \yii\web\Response
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    public function actionDelete($id)
+    public function actionDelete(int $id): Response
     {
-        $this->findModel($id)->delete();
+        if ($id === (int) Yii::$app->user->id) {
+            Yii::$app->session->setFlash('error', 'No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.');
+            return $this->redirect(['index']);
+        }
 
+        $user = $this->findModel($id);
+        Yii::$app->authManager->revokeAll($user->id);
+        $user->delete();
+
+        Yii::$app->session->setFlash('success', 'Usuario eliminado correctamente.');
         return $this->redirect(['index']);
     }
 
-    /**
-     * Finds the User model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param int $id
-     * @return User the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
+    protected function findModel(int $id): User
     {
         if (($model = User::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException('The requested page does not exist.');
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
     }
 }

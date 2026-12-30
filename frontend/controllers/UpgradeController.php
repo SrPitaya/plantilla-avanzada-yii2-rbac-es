@@ -2,49 +2,38 @@
 
 namespace frontend\controllers;
 
+use common\models\Perfil;
 use Yii;
+use yii\filters\AccessControl;
 use yii\web\Controller;
-use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use common\models\PermisosHelpers;
-use common\models\RegistrosHelpers;
-use frontend\models\Perfil;
 
-
-class UpgradeController extends \yii\web\Controller
+/**
+ * Pantalla informativa cuando un usuario gratuito intenta usar una función de pago.
+ */
+class UpgradeController extends Controller
 {
-
-    public function behaviors()
+    public function behaviors(): array
     {
         return [
             'access' => [
-                'class' => \yii\filters\AccessControl::class,
-                'only' => ['index'],
+                'class' => AccessControl::class,
                 'rules' => [
                     [
                         'actions' => ['index'],
                         'allow' => true,
                         'roles' => ['@'],
-                        'matchCallback' => function ($rule, $action) {
-                            return PermisosHelpers::requerirEstado('Activo');
-                        }
                     ],
-
-                ],
-            ],
-
-            'verbs' => [
-                'class' => VerbFilter::class,
-                'actions' => [
-                    'delete' => ['post'],
                 ],
             ],
         ];
     }
-    public function actionIndex()
+
+    public function actionIndex(): string
     {
-        $persona = Perfil::find()->where(['user_id' =>
-        Yii::$app->user->identity->id])->one();
-        return $this->render('index', ['persona' => $persona]);
+        $persona = Perfil::findOne(['user_id' => Yii::$app->user->id]);
+
+        return $this->render('index', [
+            'persona' => $persona,
+        ]);
     }
 }
