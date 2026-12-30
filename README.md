@@ -1,24 +1,36 @@
-# Plantilla Avanzada Yii2 RBAC Universal ES
+# Plantilla Avanzada Yii2 RBAC ES
 
-Plantilla moderna, limpia y **universal** sobre **[Yii 2 Advanced Project Template](https://www.yiiframework.com/)**, diseñada para adaptarse a cualquier negocio real (Punto de Venta, Clínica, Inventario, Agencia o Portal Web):
+Plantilla base construida sobre **[Yii 2 Advanced Project Template](https://www.yiiframework.com/)** (Yii 2.0.56, Bootstrap 5) con control de acceso basado en roles (**RBAC**) nativo de Yii 2, interfaz de gestión en español y arquitectura desacoplada lista para proyectos administrativos.
 
-- **`frontend/` (Cara Pública):** Landing, catálogo o exhibición abierta al público, sin perfiles ni planes de suscripción forzados.
-- **`backend/` (Operación Interna de la Empresa):** Todos los trabajadores del negocio (Dueño, Administrador, Operador, Cajero, Almacenista, etc.) entran aquí y ven **únicamente** los módulos autorizados para su rol, además de su propio **Mi Perfil**.
-- **`common/` (Núcleo Compartido):** Entidades compartidas (`User`, `Perfil`, `Genero`), reglas RBAC (`OwnerRule`) y caché RBAC compartida (`@common/runtime/cache`).
-- **`console/` (CLI):** Migraciones unificadas (`@console/migrations` + `@yii/rbac/migrations`) y comandos para crear el Super Administrador inicial sin tocar PHPMyAdmin.
+## Arquitectura
 
----
+La aplicación respeta la separación oficial de capas de Yii 2 Advanced:
 
-## RBAC Universal y Amigable (Motor Nativo + Checkboxes en Español)
+| Directorio | Responsabilidad |
+| --- | --- |
+| `frontend/` | Portal público (landing, catálogo o sitio informativo). El registro público crea cuentas inactivas sin permisos internos. |
+| `backend/` | Panel operativo interno para el personal de la organización. Incluye gestión de usuarios, roles, perfiles, catálogo de géneros y la vista **Mi Perfil**. |
+| `common/` | Núcleo compartido: modelos (`User`, `Perfil`, `Genero`, `AuthAssignment`), consultas (`ActiveQuery`), servicios (`UserService`, `RbacService`, `PerfilService`), catálogo RBAC (`AuthItem`, `OwnerRule`), formateador (`Formatter`) y caché compartida (`@common/runtime/cache`). |
+| `console/` | Migraciones unificadas (`@console/migrations` y `@yii/rbac/migrations`) y comandos CLI de administración. |
 
-Por debajo corre el **`yii\rbac\DbManager`** oficial de Yii 2 (4 tablas `auth_*`, con caché compartida y cero reinventar la rueda), y por encima ofrece una pantalla **`/rbac`** pensada para cualquier cliente final:
+En `backend/` se alojan los componentes exclusivos del panel: `AdminFormatter`, `DataColumn` (Bootstrap 5), `AdminNavbar` y `DashboardService`.
 
-- Crea, edita y elimina puestos personalizados (ej. *Cajero*, *Almacenista*, *Soporte*) desde la web **marcando casillas (checkboxes) agrupadas por módulo**.
-- Los roles nuevos aparecen **al instante** en el formulario de **Usuarios** y aplican sus permisos reales de inmediato.
-- Todo trabajador con acceso al panel puede gestionar **únicamente su propio perfil** desde **Mi Perfil** (`/perfil/mi-perfil`), protegido con la regla nativa `common\rbac\OwnerRule`.
-- Para añadir un nuevo módulo de negocio en el futuro (ej. *Ventas / POS*), basta con agregar sus permisos en `common\rbac\AuthItem::permissionGroups()` y registrarlos por migración: aparecen automáticamente en los checkboxes de `/rbac`.
+## Sistema RBAC
 
----
+- **Motor nativo:** utiliza `yii\rbac\DbManager` con sus cuatro tablas oficiales (`auth_rule`, `auth_item`, `auth_item_child`, `auth_assignment`) y caché compartida entre aplicaciones.
+- **Gestión visual (`/rbac`):** permite crear, editar y eliminar roles personalizados mediante casillas agrupadas por módulo. El rol `superAdmin` está protegido contra modificación y eliminación, y no se permite eliminar roles con usuarios asignados.
+- **Propiedad de datos:** la regla `common\rbac\OwnerRule` restringe el permiso `manageOwnPerfil` para que cada usuario administre únicamente su propio perfil.
+- **Roles base:** `superAdmin`, `admin` y `operador` (creados en la migración `m261229_000004_init_rbac`).
+- **Extensibilidad:** para incorporar un nuevo módulo de negocio, basta con declarar sus permisos en `common\rbac\AuthItem::permissionGroups()` y registrarlos mediante migración. Aparecerán automáticamente en el formulario de `/rbac`.
+
+## Esquema de Base de Datos
+
+El proyecto incluye **7 tablas**:
+
+- `user` (estado estándar `0` eliminado, `9` inactivo, `10` activo y timestamps UNIX)
+- `genero` (catálogo)
+- `perfil` (relación 1:1 con `user` y N:1 con `genero`)
+- `auth_rule`, `auth_item`, `auth_item_child`, `auth_assignment` (oficiales de Yii 2 RBAC)
 
 ## Requisitos
 
@@ -26,9 +38,7 @@ Por debajo corre el **`yii\rbac\DbManager`** oficial de Yii 2 (4 tablas `auth_*`
 - Composer **2.x**
 - MySQL **8.0 / 8.4** (o MariaDB equivalente)
 
----
-
-## Instalación Local Paso a Paso
+## Instalación Local
 
 ```bash
 git clone https://github.com/SrPitaya/plantilla-avanzada-yii2-rbac-es.git
@@ -37,39 +47,44 @@ composer install
 php init --env=Development --overwrite=All
 ```
 
-Configura tu conexión a la base de datos `yiirbaces` (`utf8mb4_unicode_ci`) en `common/config/main-local.php` y ejecuta:
+Configura las credenciales de base de datos (`utf8mb4_unicode_ci`) en `common/config/main-local.php` y ejecuta:
 
 ```bash
-# Crea las 4 tablas oficiales de RBAC + user, genero, perfil + roles y permisos base
+# Ejecuta las migraciones de la aplicación y de Yii 2 RBAC
 php yii migrate
 
-# Crea tu Super Administrador inicial desde terminal
+# Crea el usuario Super Administrador inicial
 php yii user/create-admin superadmin superadmin@example.com Password123!
-
-# (Opcional) Audita roles, permisos y reglas desde CLI
-php yii rbac/summary
 ```
 
-Levanta Frontend y Backend en dos terminales:
+Para iniciar ambos entornos en desarrollo:
 
 ```bash
-# Frontend — Sitio Público (http://127.0.0.1:8080)
+# Sitio público (http://127.0.0.1:8080)
 php yii serve 127.0.0.1:8080 --docroot=@frontend/web
 
-# Backend — Panel Interno (http://127.0.0.1:8081)
+# Panel interno (http://127.0.0.1:8081)
 php yii serve 127.0.0.1:8081 --docroot=@backend/web
 ```
 
----
+## Comandos CLI Disponibles
 
-## Pruebas Automatizadas (Codeception)
+| Comando | Descripción |
+| --- | --- |
+| `php yii user/create-admin <usuario> <correo> <contraseña>` | Crea un usuario activo con rol `superAdmin`. |
+| `php yii user/assign-role <usuario> <rol>` | Reemplaza el rol RBAC de un usuario existente. |
+| `php yii rbac/summary` | Lista los roles, permisos y reglas registrados en `authManager`. |
+
+## Pruebas Automatizadas
+
+Configura la base de datos de pruebas en `common/config/test-local.php` y ejecuta:
 
 ```bash
 php yii_test migrate --interactive=0
 php vendor/bin/codecept run
 ```
 
----
+La suite cubre pruebas unitarias y funcionales en `common/`, `backend/` y `frontend/`.
 
 ## Licencia
 
