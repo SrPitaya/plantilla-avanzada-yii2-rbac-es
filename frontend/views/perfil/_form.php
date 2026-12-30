@@ -1,35 +1,34 @@
 <?php
 
-use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use yii\jui\DatePicker;
+use common\models\Genero;
+use yii\bootstrap5\ActiveForm;
+use yii\bootstrap5\Html;
 
-/* @var $this yii\web\View */
-/* @var $model frontend\models\Perfil */
-/* @var $form yii\widgets\ActiveForm */
+/** @var yii\web\View $this */
+/** @var common\models\Perfil $model */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="perfil-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'nombre')->textInput(['maxlength' => 60]) ?>
+    <?= $form->field($model, 'nombre')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'apellido')->textInput(['maxlength' => 60]) ?>
+    <?= $form->field($model, 'apellido')->textInput(['maxlength' => true]) ?>
 
-    <?php echo $form->field($model, 'fecha_nacimiento', ['labelOptions' => ['label' => 'Fecha de Nacimiento']])->widget(DatePicker::class, [
-            'dateFormat' => 'yyyy-MM-dd',
-            'options' => ['class' => 'form-control datepicker-centered', 'placeholder' => 'Seleccione una fecha'],
-            'clientOptions' => [
-                'yearRange' => '-115:+0',
-                'changeYear' => true
-            ]
-        ]) ?>
+    <?= $form->field($model, 'fecha_nacimiento')->input('date') ?>
 
-    <?= $form->field($model, 'genero_id',['labelOptions' => ['label' => 'Género']])->dropDownList($model->generoLista, ['prompt' => 'Por favor Seleccione Uno']); ?>
+    <?= $form->field($model, 'genero_id')->dropDownList(
+        Genero::getLista(),
+        ['prompt' => 'Selecciona un género...']
+    ) ?>
 
     <div class="form-group mt-3">
-        <?= Html::submitButton($model->isNewRecord ? 'Crear' : 'Actualizar', ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+        <?= Html::submitButton(
+            $model->isNewRecord ? 'Crear' : 'Actualizar',
+            ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
+        ) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

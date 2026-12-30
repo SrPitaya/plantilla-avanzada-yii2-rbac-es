@@ -1,12 +1,13 @@
 <?php
 
-use yii\helpers\Html;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var frontend\models\Perfil $model */
+/** @var common\models\Perfil $model */
+/** @var array<int, string> $usuariosDisponibles */
 
 $this->title = 'Crear Perfil';
-$this->params['breadcrumbs'][] = ['label' => 'Perfils', 'url' => ['index']];
+$this->params['breadcrumbs'][] = ['label' => 'Perfiles', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="perfil-create">
@@ -15,6 +16,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?= $this->render('_form', [
         'model' => $model,
+        'usuariosDisponibles' => $usuariosDisponibles,
     ]) ?>
 
 </div>

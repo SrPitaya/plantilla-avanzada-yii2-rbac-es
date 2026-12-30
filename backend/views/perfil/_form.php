@@ -1,42 +1,36 @@
 <?php
 
-use yii\helpers\Html;
-use yii\widgets\ActiveForm;
-use frontend\models\Perfil;
-use yii\jui\DatePicker;
+use common\models\Genero;
+use yii\bootstrap5\ActiveForm;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var frontend\models\Perfil $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var common\models\Perfil $model */
+/** @var array<int, string> $usuariosDisponibles */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="perfil-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?php // echo $form->field($model, 'user_id')->textInput() ?>
+    <?php if ($model->isNewRecord): ?>
+        <?= $form->field($model, 'user_id')->dropDownList(
+            $usuariosDisponibles,
+            ['prompt' => 'Selecciona un usuario...']
+        ) ?>
+    <?php endif; ?>
 
     <?= $form->field($model, 'nombre')->textInput(['maxlength' => true]) ?>
 
     <?= $form->field($model, 'apellido')->textInput(['maxlength' => true]) ?>
 
-    <?php echo $form->field($model, 'fecha_nacimiento', ['labelOptions' => ['label' => 'Fecha de Nacimiento']])->widget(DatePicker::class, [
-            'dateFormat' => 'yyyy-MM-dd',
-            'options' => ['class' => 'form-control datepicker-centered', 'placeholder' => 'Seleccione una fecha'],
-            'clientOptions' => [
-                'yearRange' => '-115:+0',
-                'changeYear' => true
-            ]
-        ]) ?>
+    <?= $form->field($model, 'fecha_nacimiento')->input('date') ?>
 
-    <?= $form->field($model, 'genero_id', ['labelOptions' => ['label' => 'Género']])->dropDownList(
-        Perfil::getGeneroLista(),
-        ['prompt' => 'Por Favor Elija Uno']
+    <?= $form->field($model, 'genero_id')->dropDownList(
+        Genero::getLista(),
+        ['prompt' => 'Selecciona un género...']
     ) ?>
-
-    <?php //echo $form->field($model, 'created_at')->textInput() ?>
-
-    <?php //echo $form->field($model, 'updated_at')->textInput() ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(

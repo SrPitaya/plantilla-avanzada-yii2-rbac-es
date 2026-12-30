@@ -1,10 +1,13 @@
 <?php
 
-use frontend\models\Perfil;
-use yii\helpers\Html;
-use yii\helpers\Url;
+use common\models\Genero;
+use common\models\Perfil;
+use common\rbac\AuthItem;
+use yii\bootstrap5\Html;
+use yii\bootstrap5\LinkPager;
 use yii\grid\ActionColumn;
 use yii\grid\GridView;
+use yii\widgets\Pjax;
 
 /** @var yii\web\View $this */
 /** @var backend\models\search\PerfilSearch $searchModel */
@@ -17,74 +20,45 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <h1><?= Html::encode($this->title) ?></h1>
 
+    <p>
+        <?= Html::a('Crear Perfil', ['create'], ['class' => 'btn btn-success']) ?>
+    </p>
 
-    <?php
-        // <?= Html::a('Crear perfil', ['create'], ['class' => 'btn btn-success']) ?>
-
-
-
-    <div class="accordion mb-4" id="accordionSearch">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="headingSearch">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSearch" aria-expanded="false" aria-controls="collapseSearch">
-                    Buscar Perfil
-                </button>
-            </h2>
-            <div id="collapseSearch" class="accordion-collapse collapse" aria-labelledby="headingSearch" data-bs-parent="#accordionSearch">
-                <div class="accordion-body">
-                    <?= $this->render('_search', ['model' => $searchModel]) ?>
-                </div>
-            </div>
-        </div>
-    </div>
+    <?php Pjax::begin(); ?>
 
     <?= GridView::widget([
         'dataProvider' => $dataProvider,
-        'filterModel' => null,
+        'filterModel' => $searchModel,
+        'pager' => ['class' => LinkPager::class],
+        'tableOptions' => ['class' => 'table table-striped table-bordered table-hover'],
         'columns' => [
-            // ['class' => 'yii\grid\SerialColumn'],
-
+            'id',
             [
-            'attribute' => 'id',
-            'label' => 'ID',
+                'attribute' => 'username',
+                'label' => 'Usuario',
+                'format' => 'raw',
+                'value' => static fn (Perfil $model) => $model->user
+                    ? Html::a(Html::encode($model->user->username), ['/user/view', 'id' => $model->user_id])
+                    : null,
             ],
-            // 'user_id',
+            'nombre',
+            'apellido',
+            'fecha_nacimiento:date',
             [
-            'attribute' => 'perfilIdLink',
-            'label' => 'Perfil ID',
-            'format' => 'raw',
+                'attribute' => 'genero_id',
+                'filter' => Genero::getLista(),
+                'value' => static fn (Perfil $model) => $model->getGeneroNombre(),
             ],
-            [
-            'attribute' => 'userLink',
-            'label' => 'Usuario',
-            'format' => 'raw',
-            ],
-            [
-            'attribute' => 'nombre',
-            'label' => 'Nombre',
-            ],
-            [
-            'attribute' => 'apellido',
-            'label' => 'Apellido',
-            ],
-            [
-            'attribute' => 'fecha_nacimiento',
-            'label' => 'Fecha de Nacimiento',
-            ],
-            [
-            'attribute' => 'generoNombre',
-            'label' => 'Género',
-            ],
-            // 'created_at',
-            // 'updated_at',
             [
                 'class' => ActionColumn::class,
-                'urlCreator' => function ($action, Perfil $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                }
+                'visibleButtons' => [
+                    'update' => static fn () => Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES),
+                    'delete' => static fn () => Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES),
+                ],
             ],
         ],
     ]); ?>
 
+    <?php Pjax::end(); ?>
 
 </div>

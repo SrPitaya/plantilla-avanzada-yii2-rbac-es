@@ -1,21 +1,18 @@
 <?php
 
-use yii\helpers\Html;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var frontend\models\Perfil $model */
+/** @var common\models\Perfil $model */
 
-$this->title = 'Actualizar el Perfil de '. $model->user->username; //$model->id;
-$this->params['breadcrumbs'][] = ['label' => 'Perfil', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->user->username, 'url' => ['view', 'id' => $model->id]];
+$this->title = 'Actualizar Mi Perfil';
+$this->params['breadcrumbs'][] = ['label' => 'Mi Perfil', 'url' => ['view']];
 $this->params['breadcrumbs'][] = 'Actualizar';
 ?>
 <div class="perfil-update">
 
     <h1><?= Html::encode($this->title) ?></h1>
 
-    <?= $this->render('_form', [
-        'model' => $model,
-    ]) ?>
+    <?= $this->render('_form', ['model' => $model]) ?>
 
 </div>

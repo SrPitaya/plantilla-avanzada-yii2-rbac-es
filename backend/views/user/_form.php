@@ -1,41 +1,41 @@
 <?php
 
-use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use common\models\TipoUsuario;
+use common\models\User;
+use yii\bootstrap5\ActiveForm;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var common\models\User $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var backend\models\UserForm $model */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="user-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'username')->textInput(['maxlength' => true])->label('Nombre de Usuario') ?>
+    <?= $form->field($model, 'username')->textInput(['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'email')->textInput(['maxlength' => true])->label('Correo Electrónico') ?>
+    <?= $form->field($model, 'email')->input('email', ['maxlength' => true]) ?>
 
-    <?= $form->field($model, 'rol_id')->dropDownList(
-        $model->rolLista,
-        ['prompt' => 'Por Favor Elija Uno']
-    )->label('Rol'); ?>
+    <?= $form->field($model, 'password')->passwordInput([
+        'autocomplete' => 'new-password',
+        'placeholder' => $model->isNewRecord() ? 'Mínimo 8 caracteres' : 'Dejar vacío para conservar la contraseña actual',
+    ]) ?>
 
-    <?= $form->field($model, 'estado_id')->dropDownList(
-        $model->estadoLista,
-        ['prompt' => 'Por Favor Elija Uno']
-    )->label('Estado'); ?>
+    <?= $form->field($model, 'role')->dropDownList($model->getAssignableRoles()) ?>
 
-    <?= $form->field($model, 'tipo_usuario_id')->dropDownList(
-        $model->tipoUsuarioLista,
-        ['prompt' => 'Por Favor Elija Uno']
-    )->label('Tipo de Usuario'); ?>
+    <?= $form->field($model, 'status')->dropDownList(User::getStatusList()) ?>
+
+    <?= $form->field($model, 'tipo_usuario_id')->dropDownList(TipoUsuario::getLista()) ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(
-            $model->isNewRecord ? 'Crear' : 'Actualizar',
-            ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
+            $model->isNewRecord() ? 'Crear' : 'Actualizar',
+            ['class' => $model->isNewRecord() ? 'btn btn-success' : 'btn btn-primary']
         ) ?>
     </div>
+
     <?php ActiveForm::end(); ?>
-</div
+
+</div>

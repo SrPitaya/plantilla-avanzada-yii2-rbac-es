@@ -1,74 +1,52 @@
 <?php
 
-use yii\helpers\Html;
+use common\rbac\AuthItem;
+use yii\bootstrap5\Html;
 use yii\widgets\DetailView;
-use common\models\PermisosHelpers;
 
 /** @var yii\web\View $this */
-/** @var frontend\models\Perfil $model */
+/** @var common\models\Perfil $model */
 
-$this->title = "Perfil de " . $model->user->username; //$model->id;
-$this->params['breadcrumbs'][] = ['label' => 'Perfil', 'url' => ['index']]; //Perfils
+$this->title = 'Perfil de ' . ($model->user ? $model->user->username : $model->getNombreCompleto());
 $this->params['breadcrumbs'][] = $this->title;
-
 ?>
 <div class="perfil-view">
 
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?php
-        if (PermisosHelpers::userDebeSerPropietario('perfil', $model->id)) {
-            echo Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']);
-        }
-        ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])): ?>
+            <?= Html::a('Actualizar', ['update'], ['class' => 'btn btn-primary']) ?>
+        <?php endif; ?>
 
-        <?php
-        if (PermisosHelpers::requerirMinimoRol('SuperUsuario')) {
-            echo Html::a('Eliminar', ['delete', 'id' => $model->id], [
-            'class' => 'btn btn-danger',
-            'data' => [
-                'confirm' => Yii::t('app', 'Estas seguro de eliminar tu Perfil?'),
-                'method' => 'post',
-            ],
-            ]);
-        }
-        ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_UPDATE_PERFILES)): ?>
+            <?= Html::a('Eliminar', ['delete'], [
+                'class' => 'btn btn-danger',
+                'data' => [
+                    'confirm' => '¿Estás seguro de eliminar tu perfil?',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif; ?>
     </p>
 
     <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
-            //'id',
             [
-            'attribute' => 'user.username',
-            'label' => 'Usuario',
+                'attribute' => 'user_id',
+                'label' => 'Usuario',
+                'value' => $model->user ? $model->user->username : null,
             ],
+            'nombre',
+            'apellido',
+            'fecha_nacimiento:date',
             [
-            'attribute' => 'nombre',
-            'label' => 'Nombre',
+                'attribute' => 'genero_id',
+                'value' => $model->getGeneroNombre(),
             ],
-            [
-            'attribute' => 'apellido',
-            'label' => 'Apellido',
-            ],
-            [
-            'attribute' => 'fecha_nacimiento',
-            'label' => 'Fecha de Nacimiento',
-            ],
-            [
-            'attribute' => 'genero.genero_nombre',
-            'label' => 'Género',
-            ],
-            [
-            'attribute' => 'created_at',
-            'label' => 'Creado el',
-            ],
-            [
-            'attribute' => 'updated_at',
-            'label' => 'Actualizado el',
-            ],
-            //'user_id',
+            'created_at:datetime',
+            'updated_at:datetime',
         ],
     ]) ?>
 

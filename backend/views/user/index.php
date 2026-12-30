@@ -1,10 +1,13 @@
 <?php
 
+use common\models\TipoUsuario;
 use common\models\User;
-use yii\helpers\Html;
-use yii\helpers\Url;
+use common\rbac\AuthItem;
+use yii\bootstrap5\Html;
+use yii\bootstrap5\LinkPager;
 use yii\grid\ActionColumn;
 use yii\grid\GridView;
+use yii\widgets\Pjax;
 
 /** @var yii\web\View $this */
 /** @var backend\models\search\UserSearch $searchModel */
@@ -18,51 +21,59 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Crear usuario', ['create'], ['class' => 'btn btn-success']) ?>
+        <?= Html::a('Crear Usuario', ['create'], ['class' => 'btn btn-success']) ?>
     </p>
 
-    <div class="accordion mb-3" id="accordionSearch">
-        <div class="accordion-item">
-            <h2 class="accordion-header" id="headingSearch">
-                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseSearch" aria-expanded="false" aria-controls="collapseSearch">
-                    Buscar Usuario
-                </button>
-            </h2>
-            <div id="collapseSearch" class="accordion-collapse collapse" aria-labelledby="headingSearch" data-bs-parent="#accordionSearch">
-                <div class="accordion-body">
-                    <?= $this->render('_search', ['model' => $searchModel]) ?>
-                </div>
-            </div>
-        </div>
-    </div>
+    <?php Pjax::begin(); ?>
 
     <?= GridView::widget([
         'dataProvider' => $dataProvider,
-        'filterModel' => null,
+        'filterModel' => $searchModel,
+        'pager' => ['class' => LinkPager::class],
+        'tableOptions' => ['class' => 'table table-striped table-bordered table-hover'],
         'columns' => [
-            //'id',
-            ['attribute' => 'userIdLink', 'format' => 'raw', 'label' => 'ID Usuario'],
-            ['attribute' => 'userLink', 'format' => 'raw', 'label' => 'Usuario'],
-            ['attribute' => 'perfilLink', 'format' => 'raw', 'label' => 'Perfil'],
-            'email:email:Correo Electrónico',
-            ['attribute' => 'rolNombre', 'label' => 'Rol'],
-            ['attribute' => 'estadoNombre', 'label' => 'Estado'],
-            ['attribute' => 'tipoUsuarioNombre', 'label' => 'Tipo de Usuario'],
-            ['attribute' => 'created_at', 'label' => 'Fecha de Creación'],
-            //'username',
-            //'auth_key',
-            //'password_hash',
-            //'password_reset_token',
-            //'updated_at',
-            //'verification_token',
+            'id',
+            [
+                'attribute' => 'username',
+                'format' => 'raw',
+                'value' => static fn (User $model) => Html::a(Html::encode($model->username), ['view', 'id' => $model->id]),
+            ],
+            'email:email',
+            [
+                'attribute' => 'role',
+                'label' => 'Rol RBAC',
+                'filter' => AuthItem::roleLabels(),
+                'value' => static fn (User $model) => $model->getPrimaryRoleLabel(),
+            ],
+            [
+                'attribute' => 'status',
+                'filter' => User::getStatusList(),
+                'value' => static fn (User $model) => $model->getStatusLabel(),
+            ],
+            [
+                'attribute' => 'tipo_usuario_id',
+                'filter' => TipoUsuario::getLista(),
+                'value' => static fn (User $model) => $model->getTipoUsuarioNombre(),
+            ],
+            [
+                'label' => 'Perfil',
+                'format' => 'raw',
+                'value' => static fn (User $model) => $model->perfil
+                    ? Html::a('Ver perfil', ['/perfil/view', 'id' => $model->perfil->id])
+                    : Html::tag('span', 'Sin perfil', ['class' => 'text-muted']),
+            ],
+            'created_at:datetime',
             [
                 'class' => ActionColumn::class,
-                'urlCreator' => function ($action, User $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                }
+                'visibleButtons' => [
+                    'update' => static fn () => Yii::$app->user->can(AuthItem::PERM_UPDATE_USERS),
+                    'delete' => static fn (User $model) => Yii::$app->user->can(AuthItem::PERM_UPDATE_USERS)
+                        && (int) $model->id !== (int) Yii::$app->user->id,
+                ],
             ],
         ],
     ]); ?>
 
+    <?php Pjax::end(); ?>
 
 </div>

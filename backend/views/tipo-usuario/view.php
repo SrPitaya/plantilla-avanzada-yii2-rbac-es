@@ -1,46 +1,42 @@
 <?php
 
-use yii\helpers\Html;
+use common\models\TipoUsuario;
+use common\rbac\AuthItem;
+use yii\bootstrap5\Html;
 use yii\widgets\DetailView;
 
 /** @var yii\web\View $this */
-/** @var backend\models\TipoUsuario $model */
+/** @var common\models\TipoUsuario $model */
 
-$this->title = $model->tipo_usuario_nombre;
-$this->params['breadcrumbs'][] = ['label' => 'Tipo Usuarios', 'url' => ['index']];
+$this->title = $model->nombre;
+$this->params['breadcrumbs'][] = ['label' => 'Tipos de Usuario', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
-\yii\web\YiiAsset::register($this);
 ?>
 <div class="tipo-usuario-view">
 
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
-            'class' => 'btn btn-danger',
-            'data' => [
-                'confirm' => 'Estas seguro de Eliminar este Tipo de Usuario?',
-                'method' => 'post',
-            ],
-        ]) ?>
+        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_CATALOGOS)): ?>
+            <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+            <?php if (!in_array($model->codigo, [TipoUsuario::CODIGO_GRATUITO, TipoUsuario::CODIGO_PAGO], true)): ?>
+                <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
+                    'class' => 'btn btn-danger',
+                    'data' => [
+                        'confirm' => '¿Estás seguro de eliminar este tipo de usuario?',
+                        'method' => 'post',
+                    ],
+                ]) ?>
+            <?php endif; ?>
+        <?php endif; ?>
     </p>
 
     <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
-            [
-            'attribute' => 'id',
-            'label' => 'ID',
-            ],
-            [
-            'attribute' => 'tipo_usuario_nombre',
-            'label' => 'Nombre del Tipo de Usuario',
-            ],
-            [
-            'attribute' => 'tipo_usuario_valor',
-            'label' => 'Valor del Tipo de Usuario',
-            ],
+            'id',
+            'codigo',
+            'nombre',
         ],
     ]) ?>
 

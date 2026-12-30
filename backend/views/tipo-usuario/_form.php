@@ -1,20 +1,20 @@
 <?php
 
-use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\bootstrap5\ActiveForm;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var backend\models\TipoUsuario $model */
-/** @var yii\widgets\ActiveForm $form */
+/** @var common\models\TipoUsuario $model */
+/** @var yii\bootstrap5\ActiveForm $form */
 ?>
 
 <div class="tipo-usuario-form">
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'tipo_usuario_nombre')->textInput(['maxlength' => true])->label('Nombre del Tipo de Usuario') ?>
+    <?= $form->field($model, 'codigo')->textInput(['maxlength' => true, 'placeholder' => 'ej. premium']) ?>
 
-    <?= $form->field($model, 'tipo_usuario_valor')->textInput()->label('Valor del Tipo de Usuario') ?>
+    <?= $form->field($model, 'nombre')->textInput(['maxlength' => true, 'placeholder' => 'ej. Premium']) ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(

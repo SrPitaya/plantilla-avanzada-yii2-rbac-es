@@ -1,11 +1,9 @@
 <?php
-/** 
- * Layout principal de la aplicación (frontend)
- * 
- * @var \yii\web\View $this
- * @var string $content Contenido renderizado de la vista
- */
 
+/** @var \yii\web\View $this */
+/** @var string $content */
+
+use common\rbac\AuthItem;
 use common\widgets\Alert;
 use frontend\assets\AppAsset;
 use yii\bootstrap5\Breadcrumbs;
@@ -26,78 +24,79 @@ AppAsset::register($this);
     <?php $this->head() ?>
 </head>
 <body class="d-flex flex-column h-100">
-    <?php $this->beginBody() ?>
+<?php $this->beginBody() ?>
 
-    <header>
-        <?php
-        NavBar::begin([
-            'brandLabel' => 'Plantilla Avanzada Yii2 ES',
-            'brandUrl' => Yii::$app->homeUrl,
-            'options' => [
-                'class' => 'navbar navbar-expand-md navbar-dark bg-dark fixed-top',
-            ],
-        ]);
+<header>
+    <?php
+    NavBar::begin([
+        'brandLabel' => Yii::$app->name,
+        'brandUrl' => Yii::$app->homeUrl,
+        'options' => [
+            'class' => 'navbar navbar-expand-md navbar-dark bg-dark fixed-top',
+        ],
+    ]);
 
-        // =============================================
-        // Elementos del menú que se mostrarán a la IZQUIERDA
-        // =============================================
-        $leftItems = [
-            ['label' => 'Home', 'url' => ['/site/index']],
-            ['label' => 'About', 'url' => ['/site/about']],
-            ['label' => 'Contact', 'url' => ['/site/contact']],
-        ];
+    $menuItems = [
+        ['label' => 'Inicio', 'url' => ['/site/index']],
+        ['label' => 'Acerca de', 'url' => ['/site/about']],
+        ['label' => 'Contacto', 'url' => ['/site/contact']],
+    ];
 
-        // =============================================
-        // Elementos del menú que se mostrarán a la DERECHA
-        // (autenticación/perfil) usando ms-auto de Bootstrap 5
-        // =============================================
-        $rightItems = [];
-        if (Yii::$app->user->isGuest) {
-            $rightItems[] = ['label' => 'Signup', 'url' => ['/site/signup']];
-            $rightItems[] = ['label' => 'Login', 'url' => ['/site/login']];
-        } else {
-            $rightItems[] = ['label' => 'Perfil', 'url' => ['/perfil/view']];
-            $rightItems[] = [
-                'label' => 'Logout (' . Yii::$app->user->identity->username . ')',
-                'url' => ['/site/logout'],
-                'linkOptions' => ['data-method' => 'post'] // Important: Para el método POST
+    if (Yii::$app->user->isGuest) {
+        $menuItems[] = ['label' => 'Registrarse', 'url' => ['/site/signup']];
+    } else {
+        $menuItems[] = ['label' => 'Mi Perfil', 'url' => ['/perfil/view']];
+        if (Yii::$app->user->can(AuthItem::PERM_ACCESS_BACKEND)) {
+            $menuItems[] = [
+                'label' => 'Administración',
+                'url' => Yii::$app->urlManagerBackend->createAbsoluteUrl(['/site/index']),
+                'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
             ];
         }
+    }
 
-        // Primer menú (izquierda)
-        echo Nav::widget([
-            'options' => ['class' => 'navbar-nav'],
-            'items' => $leftItems,
-        ]);
+    echo Nav::widget([
+        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
+        'items' => $menuItems,
+    ]);
 
-        // Segundo menú (derecha) - ms-auto empuja a la derecha
-        echo Nav::widget([
-            'options' => ['class' => 'navbar-nav ms-auto'],
-            'items' => $rightItems,
-        ]);
+    if (Yii::$app->user->isGuest) {
+        echo Html::tag(
+            'div',
+            Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link login text-decoration-none text-light']),
+            ['class' => 'd-flex']
+        );
+    } else {
+        echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
+            . Html::submitButton(
+                'Cerrar sesión (' . Html::encode(Yii::$app->user->identity->username) . ')',
+                ['class' => 'btn btn-link logout text-decoration-none text-light']
+            )
+            . Html::endForm();
+    }
 
-        NavBar::end();
-        ?>
-    </header>
+    NavBar::end();
+    ?>
+</header>
 
-    <main role="main" class="flex-shrink-0">
-        <div class="container">
-            <?= Breadcrumbs::widget([
-                'links' => $this->params['breadcrumbs'] ?? [],
-            ]) ?>
-            <?= Alert::widget() ?>
-            <?= $content ?>
-        </div>
-    </main>
+<main role="main" class="flex-shrink-0">
+    <div class="container">
+        <?= Breadcrumbs::widget([
+            'links' => $this->params['breadcrumbs'] ?? [],
+        ]) ?>
+        <?= Alert::widget() ?>
+        <?= $content ?>
+    </div>
+</main>
 
-    <footer class="footer mt-auto py-3 text-muted">
-        <div class="container">
-            <p class="float-start">&copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?></p>
-            <p class="float-end">Powered by Yii Framework</p>
-        </div>
-    </footer>
+<footer class="footer mt-auto py-3 text-muted">
+    <div class="container">
+        <p class="float-start">&copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?></p>
+        <p class="float-end"><?= Yii::powered() ?></p>
+    </div>
+</footer>
 
-    <?php $this->endBody() ?>
+<?php $this->endBody() ?>
 </body>
 </html>
-<?php $this->endPage() ?>
+<?php $this->endPage();

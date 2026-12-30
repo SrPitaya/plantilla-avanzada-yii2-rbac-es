@@ -1,22 +1,23 @@
 <?php
 
-use yii\helpers\Html;
+use yii\bootstrap5\Html;
 
 /** @var yii\web\View $this */
-/** @var frontend\models\Perfil $model */
+/** @var common\models\Perfil $model */
+/** @var array<int, string> $usuariosDisponibles */
 
-$this->title = 'Actualizar Perfil: ' . $model->id;
+$this->title = 'Actualizar Perfil: ' . $model->getNombreCompleto();
 $this->params['breadcrumbs'][] = ['label' => 'Perfiles', 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = ['label' => $model->getNombreCompleto(), 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = 'Actualizar';
 ?>
 <div class="perfil-update">
 
     <h1><?= Html::encode($this->title) ?></h1>
-    <h3>Usuario vinculado: <?= $model->userLink ?></h3>
 
     <?= $this->render('_form', [
         'model' => $model,
+        'usuariosDisponibles' => $usuariosDisponibles,
     ]) ?>
 
 </div>
