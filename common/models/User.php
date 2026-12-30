@@ -6,9 +6,11 @@ use common\models\query\UserQuery;
 use common\rbac\AuthItem;
 use Yii;
 use yii\base\NotSupportedException;
+use yii\behaviors\AttributeBehavior;
 use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
+use yii\helpers\ArrayHelper;
 use yii\web\IdentityInterface;
 
 /**
@@ -47,6 +49,14 @@ class User extends ActiveRecord implements IdentityInterface
     {
         return [
             TimestampBehavior::class,
+            [
+                'class' => AttributeBehavior::class,
+                'attributes' => [
+                    ActiveRecord::EVENT_BEFORE_INSERT => 'auth_key',
+                ],
+                'value' => static fn (): string => Yii::$app->security->generateRandomString(),
+                'preserveNonEmptyValues' => true,
+            ],
         ];
     }
 
@@ -211,10 +221,7 @@ class User extends ActiveRecord implements IdentityInterface
         }
 
         if ($this->isRelationPopulated('authAssignments')) {
-            $roleNames = array_map(
-                static fn (AuthAssignment $a): string => $a->item_name,
-                $this->authAssignments
-            );
+            $roleNames = ArrayHelper::getColumn($this->authAssignments, 'item_name');
         } elseif (Yii::$app->authManager !== null) {
             $roleNames = array_keys(Yii::$app->authManager->getRolesByUser($this->id));
         } else {

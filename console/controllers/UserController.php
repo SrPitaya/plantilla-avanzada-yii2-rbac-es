@@ -14,13 +14,13 @@ use yii\helpers\Console;
  */
 class UserController extends Controller
 {
-    private UserService $userService;
-    private RbacService $rbacService;
-
-    public function __construct($id, $module, ?UserService $userService = null, ?RbacService $rbacService = null, $config = [])
-    {
-        $this->rbacService = $rbacService ?? new RbacService();
-        $this->userService = $userService ?? new UserService($this->rbacService);
+    public function __construct(
+        $id,
+        $module,
+        private readonly UserService $userService,
+        private readonly RbacService $rbacService,
+        $config = []
+    ) {
         parent::__construct($id, $module, $config);
     }
 

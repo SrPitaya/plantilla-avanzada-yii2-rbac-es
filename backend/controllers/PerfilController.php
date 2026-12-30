@@ -17,11 +17,8 @@ use yii\web\Response;
  */
 class PerfilController extends BaseAdminController
 {
-    private PerfilService $perfilService;
-
-    public function __construct($id, $module, ?PerfilService $perfilService = null, $config = [])
+    public function __construct($id, $module, private readonly PerfilService $perfilService, $config = [])
     {
-        $this->perfilService = $perfilService ?? new PerfilService();
         parent::__construct($id, $module, $config);
     }
 

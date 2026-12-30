@@ -5,7 +5,6 @@ namespace backend\models\search;
 use common\models\User;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
-use yii\db\Query;
 
 /**
  * Modelo de búsqueda para `common\models\User`.
@@ -54,11 +53,7 @@ class UserSearch extends User
             ->andFilterWhere(['like', 'user.email', $this->email]);
 
         if (!empty($this->role)) {
-            $subQuery = (new Query())
-                ->select('user_id')
-                ->from('{{%auth_assignment}}')
-                ->where(['item_name' => $this->role]);
-            $query->andWhere(['in', 'user.id', $subQuery]);
+            $query->withRole((string) $this->role);
         }
 
         return $dataProvider;

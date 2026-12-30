@@ -70,25 +70,15 @@ class RoleForm extends Model
             [['label'], 'required'],
             [['label'], 'string', 'min' => 2, 'max' => 60],
             [['description'], 'string', 'max' => 255],
-            [['permissions'], 'default', 'value' => []],
-            [['permissions'], 'validatePermissions'],
+            [['permissions'], 'filter', 'filter' => static fn ($v): array => is_array($v) ? $v : []],
+            [
+                ['permissions'],
+                'each',
+                'rule' => ['in', 'range' => array_keys(AuthItem::assignablePermissions()), 'strict' => true],
+                'allowMessageFromRule' => false,
+                'message' => 'Se seleccionó un permiso no válido.',
+            ],
         ];
-    }
-
-    public function validatePermissions(string $attribute): void
-    {
-        if (!is_array($this->permissions)) {
-            $this->addError($attribute, 'Formato de permisos inválido.');
-            return;
-        }
-
-        $valid = array_keys(AuthItem::assignablePermissions());
-        foreach ($this->permissions as $perm) {
-            if (!in_array($perm, $valid, true)) {
-                $this->addError($attribute, 'Se seleccionó un permiso no válido.');
-                return;
-            }
-        }
     }
 
     public function attributeLabels(): array

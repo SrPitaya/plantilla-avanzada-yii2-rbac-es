@@ -3,6 +3,8 @@
 namespace common\rbac;
 
 use Yii;
+use yii\helpers\ArrayHelper;
+use yii\rbac\Role;
 
 /**
  * Catálogo centralizado del RBAC universal (roles base y permisos agrupados por módulo).
@@ -84,14 +86,42 @@ final class AuthItem
      */
     public static function assignablePermissions(): array
     {
-        $flat = [];
-        foreach (self::permissionGroups() as $perms) {
-            foreach ($perms as $name => $label) {
-                $flat[$name] = $label;
-            }
-        }
+        return array_merge(...array_values(self::permissionGroups()));
+    }
 
-        return $flat;
+    /**
+     * Extrae la etiqueta legible almacenada en `$role->data['label']` con fallback al slug.
+     */
+    public static function extractRoleLabel(Role $role): string
+    {
+        $label = is_array($role->data) ? ArrayHelper::getValue($role->data, 'label') : null;
+
+        return !empty($label) ? (string) $label : $role->name;
+    }
+
+    /**
+     * Ordena roles usando `ArrayHelper::multisort()` nativo:
+     * primero los roles base por prioridad y después los personalizados alfabéticamente.
+     *
+     * @param Role[] $roles
+     * @return Role[]
+     */
+    public static function sortRoles(array $roles): array
+    {
+        $priority = array_flip([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_OPERADOR]);
+        $sorted = array_values($roles);
+
+        ArrayHelper::multisort(
+            $sorted,
+            [
+                static fn (Role $role): int => $priority[$role->name] ?? PHP_INT_MAX,
+                static fn (Role $role): string => mb_strtolower(self::extractRoleLabel($role)),
+            ],
+            [SORT_ASC, SORT_ASC],
+            [SORT_NUMERIC, SORT_STRING]
+        );
+
+        return $sorted;
     }
 
     /** @var array<string, string>|null Memoización en memoria por petición para evitar N+1 en GridView */
@@ -122,35 +152,13 @@ final class AuthItem
             return [];
         }
 
-        $roles = $auth->getRoles();
-        $list = [];
-        foreach ($roles as $role) {
-            $label = is_array($role->data) && !empty($role->data['label'])
-                ? (string) $role->data['label']
-                : $role->name;
-            $list[$role->name] = $label;
-        }
+        $sorted = self::sortRoles($auth->getRoles());
 
-        // Ordenar poniendo roles base primero y personalizados alfabéticamente
-        $priority = [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_OPERADOR];
-        uksort($list, static function (string $a, string $b) use ($priority, $list): int {
-            $pa = array_search($a, $priority, true);
-            $pb = array_search($b, $priority, true);
-            if ($pa !== false && $pb !== false) {
-                return $pa <=> $pb;
-            }
-            if ($pa !== false) {
-                return -1;
-            }
-            if ($pb !== false) {
-                return 1;
-            }
-            return strcasecmp($list[$a], $list[$b]);
-        });
-
-        self::$roleListCache = $list;
-
-        return $list;
+        return self::$roleListCache = ArrayHelper::map(
+            $sorted,
+            'name',
+            static fn (Role $role): string => self::extractRoleLabel($role)
+        );
     }
 
     /**
@@ -162,7 +170,6 @@ final class AuthItem
             return Yii::t('app', 'Sin rol');
         }
 
-        $list = self::getDynamicRoleList();
-        return $list[$roleName] ?? $roleName;
+        return ArrayHelper::getValue(self::getDynamicRoleList(), $roleName, $roleName);
     }
 }

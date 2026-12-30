@@ -23,21 +23,12 @@ $this->params['breadcrumbs'][] = $this->title;
     <?= DetailView::widget([
         'model' => $model,
         'attributes' => [
-            [
-                'label' => 'Usuario',
-                'value' => $model->user ? $model->user->username : null,
-            ],
-            [
-                'label' => 'Rol',
-                'value' => $model->user ? $model->user->getPrimaryRoleLabel() : null,
-            ],
+            'user.username:text:Usuario',
+            'user.primaryRoleLabel:text:Rol',
             'nombre',
             'apellido',
             'fecha_nacimiento:date',
-            [
-                'attribute' => 'genero_id',
-                'value' => $model->getGeneroNombre(),
-            ],
+            'generoNombre:text:Género',
             'created_at:datetime',
             'updated_at:datetime',
         ],

@@ -8,7 +8,7 @@ use Yii;
 
 /**
  * Servicio de orquestación para operaciones transaccionales sobre `User` y sus roles RBAC.
- * Reutilizado por Backend (Web), Consola (CLI) y futuras APIs sin duplicar transacciones.
+ * Usa `Connection::transaction()` nativo de Yii 2 y es reutilizado por Backend (Web) y Consola (CLI).
  */
 class UserService
 {
@@ -20,7 +20,7 @@ class UserService
     }
 
     /**
-     * Guarda (crea o actualiza) un usuario y sincroniza su rol RBAC en una sola transacción.
+     * Guarda (crea o actualiza) un usuario y sincroniza su rol RBAC en una sola transacción nativa.
      *
      * @throws \DomainException si falla validación o rol inválido
      */
@@ -32,34 +32,23 @@ class UserService
         ?string $password,
         ?string $roleName
     ): User {
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
+        return Yii::$app->db->transaction(function () use ($user, $username, $email, $status, $password, $roleName): User {
             $user->username = $username;
             $user->email = $email;
             $user->status = $status;
 
-            if ($user->isNewRecord) {
-                $user->generateAuthKey();
-            }
             if ($password !== null && $password !== '') {
                 $user->setPassword($password);
             }
 
             if (!$user->save()) {
-                $transaction->rollBack();
                 throw new \DomainException('Error de validación al guardar usuario.');
             }
 
             $this->rbacService->syncUserRole((int) $user->id, $roleName);
-            $transaction->commit();
 
             return $user;
-        } catch (\Throwable $e) {
-            if ($transaction->getIsActive()) {
-                $transaction->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 
     /**
@@ -78,7 +67,7 @@ class UserService
     }
 
     /**
-     * Elimina un usuario y limpia sus asignaciones RBAC en una transacción,
+     * Elimina un usuario y limpia sus asignaciones RBAC en una transacción nativa,
      * bloqueando la auto-eliminación.
      */
     public function deleteUser(User $user, ?int $actingUserId = null): void
@@ -87,16 +76,9 @@ class UserService
             throw new \DomainException('No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.');
         }
 
-        $transaction = Yii::$app->db->beginTransaction();
-        try {
+        Yii::$app->db->transaction(function () use ($user): void {
             $this->rbacService->syncUserRole((int) $user->id, null);
             $user->delete();
-            $transaction->commit();
-        } catch (\Throwable $e) {
-            if ($transaction->getIsActive()) {
-                $transaction->rollBack();
-            }
-            throw $e;
-        }
+        });
     }
 }

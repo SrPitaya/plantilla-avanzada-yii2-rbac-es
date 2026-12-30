@@ -2,7 +2,6 @@
 
 /** @var yii\web\View $this */
 
-use common\rbac\AuthItem;
 use yii\bootstrap5\Html;
 
 $this->title = Yii::$app->name;
@@ -47,7 +46,11 @@ $this->title = Yii::$app->name;
             <div class="col-lg-4">
                 <h2>RBAC Universal con Checkboxes</h2>
                 <p>Basado en <code>yii\rbac\DbManager</code> nativo con interfaz amigable para crear puestos y asignar permisos en español sin tocar código.</p>
-                <p><a class="btn btn-outline-secondary" href="https://www.yiiframework.com/doc/guide/2.0/es/security-authorization" target="_blank" rel="noopener">Guía RBAC Yii2 &raquo;</a></p>
+                <p><?= Html::a(
+                    'Guía RBAC Yii2 &raquo;',
+                    'https://www.yiiframework.com/doc/guide/2.0/es/security-authorization',
+                    ['class' => 'btn btn-outline-secondary', 'target' => '_blank', 'rel' => 'noopener']
+                ) ?></p>
             </div>
         </div>
     </div>

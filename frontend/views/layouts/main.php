@@ -36,28 +36,26 @@ AppAsset::register($this);
         ],
     ]);
 
+    $user = Yii::$app->user;
     $menuItems = [
         ['label' => 'Inicio', 'url' => ['/site/index']],
         ['label' => 'Acerca de', 'url' => ['/site/about']],
         ['label' => 'Contacto', 'url' => ['/site/contact']],
-    ];
-
-    if (Yii::$app->user->isGuest) {
-        $menuItems[] = ['label' => 'Registrarse', 'url' => ['/site/signup']];
-    } elseif (Yii::$app->user->can(AuthItem::PERM_ACCESS_BACKEND)) {
-        $menuItems[] = [
+        ['label' => 'Registrarse', 'url' => ['/site/signup'], 'visible' => $user->isGuest],
+        [
             'label' => 'Panel Interno',
             'url' => Yii::$app->urlManagerBackend->createAbsoluteUrl(['/site/index']),
             'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
-        ];
-    }
+            'visible' => !$user->isGuest && $user->can(AuthItem::PERM_ACCESS_BACKEND),
+        ],
+    ];
 
     echo Nav::widget([
         'options' => ['class' => 'navbar-nav me-auto mb-2 mb-md-0'],
         'items' => $menuItems,
     ]);
 
-    if (Yii::$app->user->isGuest) {
+    if ($user->isGuest) {
         echo Html::tag(
             'div',
             Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link login text-decoration-none text-light text-nowrap']),
@@ -66,7 +64,7 @@ AppAsset::register($this);
     } else {
         echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
             . Html::submitButton(
-                'Cerrar sesión (' . Html::encode(Yii::$app->user->identity->username) . ')',
+                'Cerrar sesión (' . Html::encode($user->identity->username) . ')',
                 ['class' => 'btn btn-link logout text-decoration-none text-light text-nowrap']
             )
             . Html::endForm();

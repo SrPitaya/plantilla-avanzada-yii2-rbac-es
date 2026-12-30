@@ -14,7 +14,20 @@ return [
     'controllerNamespace' => 'backend\controllers',
     'bootstrap' => ['log'],
     'modules' => [],
+    'container' => [
+        'definitions' => [
+            \yii\grid\GridView::class => [
+                'dataColumnClass' => \backend\grid\DataColumn::class,
+                'pager' => ['class' => \yii\bootstrap5\LinkPager::class],
+                'tableOptions' => ['class' => 'table table-striped table-bordered table-hover align-middle'],
+                'layout' => "{summary}\n<div class=\"table-responsive\">{items}</div>\n{pager}",
+            ],
+        ],
+    ],
     'components' => [
+        'formatter' => [
+            'class' => \backend\i18n\AdminFormatter::class,
+        ],
         'request' => [
             'csrfParam' => '_csrf-backend',
         ],

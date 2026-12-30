@@ -36,26 +36,18 @@ AppAsset::register($this);
         ],
     ]);
 
+    $user = Yii::$app->user;
     $menuItems = [
         ['label' => 'Inicio', 'url' => ['/site/index']],
-    ];
-
-    if (Yii::$app->user->can(AuthItem::PERM_VIEW_USERS)) {
-        $menuItems[] = ['label' => 'Usuarios', 'url' => ['/user/index']];
-    }
-    if (Yii::$app->user->can(AuthItem::PERM_VIEW_PERFILES)) {
-        $menuItems[] = ['label' => 'Perfiles', 'url' => ['/perfil/index']];
-    }
-    if (Yii::$app->user->can(AuthItem::PERM_MANAGE_ROLES)) {
-        $menuItems[] = ['label' => 'Roles y Permisos', 'url' => ['/rbac/index']];
-    }
-    if (!Yii::$app->user->isGuest) {
-        $menuItems[] = ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil']];
-    }
-    $menuItems[] = [
-        'label' => 'Sitio Público',
-        'url' => Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']),
-        'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
+        ['label' => 'Usuarios', 'url' => ['/user/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_USERS)],
+        ['label' => 'Perfiles', 'url' => ['/perfil/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_PERFILES)],
+        ['label' => 'Roles y Permisos', 'url' => ['/rbac/index'], 'visible' => $user->can(AuthItem::PERM_MANAGE_ROLES)],
+        ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil'], 'visible' => !$user->isGuest],
+        [
+            'label' => 'Sitio Público',
+            'url' => Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']),
+            'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
+        ],
     ];
 
     echo Nav::widget([
@@ -63,7 +55,7 @@ AppAsset::register($this);
         'items' => $menuItems,
     ]);
 
-    if (Yii::$app->user->isGuest) {
+    if ($user->isGuest) {
         echo Html::tag(
             'div',
             Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link text-decoration-none text-light text-nowrap']),
@@ -72,7 +64,7 @@ AppAsset::register($this);
     } else {
         echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
             . Html::submitButton(
-                'Cerrar sesión (' . Html::encode(Yii::$app->user->identity->username) . ')',
+                'Cerrar sesión (' . Html::encode($user->identity->username) . ')',
                 ['class' => 'btn btn-link logout text-decoration-none text-light text-nowrap']
             )
             . Html::endForm();

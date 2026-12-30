@@ -16,11 +16,8 @@ use yii\web\Response;
  */
 class UserController extends BaseAdminController
 {
-    private UserService $userService;
-
-    public function __construct($id, $module, ?UserService $userService = null, $config = [])
+    public function __construct($id, $module, private readonly UserService $userService, $config = [])
     {
-        $this->userService = $userService ?? new UserService();
         parent::__construct($id, $module, $config);
     }
 
@@ -52,7 +49,7 @@ class UserController extends BaseAdminController
 
     public function actionCreate()
     {
-        $form = new UserForm();
+        $form = new UserForm(null, null, $this->userService);
 
         if ($this->request->isPost && $form->load($this->request->post()) && $form->save()) {
             Yii::$app->session->setFlash('success', 'Usuario creado correctamente.');
@@ -65,7 +62,7 @@ class UserController extends BaseAdminController
     public function actionUpdate(int $id)
     {
         $user = $this->findModel($id);
-        $form = new UserForm($user);
+        $form = new UserForm($user, null, $this->userService);
 
         if ($this->request->isPost && $form->load($this->request->post()) && $form->save()) {
             Yii::$app->session->setFlash('success', 'Usuario actualizado correctamente.');

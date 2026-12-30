@@ -20,7 +20,7 @@ return [
             'cache' => 'cache',
         ],
         'formatter' => [
-            'class' => \yii\i18n\Formatter::class,
+            'class' => \common\i18n\Formatter::class,
             'dateFormat' => 'php:d/m/Y',
             'datetimeFormat' => 'php:d/m/Y H:i',
             'nullDisplay' => '<span class="text-muted">—</span>',

@@ -1,6 +1,5 @@
 <?php
 
-use common\helpers\StatusHelper;
 use common\rbac\AuthItem;
 use yii\bootstrap5\Html;
 use yii\widgets\DetailView;
@@ -11,16 +10,19 @@ use yii\widgets\DetailView;
 $this->title = $model->username;
 $this->params['breadcrumbs'][] = ['label' => 'Usuarios / Trabajadores', 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
+
+$user = Yii::$app->user;
+$canViewPerfiles = $user->can(AuthItem::PERM_VIEW_PERFILES);
 ?>
 <div class="user-view">
 
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?php if (Yii::$app->user->can(AuthItem::PERM_UPDATE_USERS)): ?>
+        <?php if ($user->can(AuthItem::PERM_UPDATE_USERS)): ?>
             <?= Html::a('Actualizar', ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
         <?php endif; ?>
-        <?php if (Yii::$app->user->can(AuthItem::PERM_DELETE_USERS) && (int) $model->id !== (int) Yii::$app->user->id): ?>
+        <?php if ($user->can(AuthItem::PERM_DELETE_USERS) && (int) $model->id !== (int) $user->id): ?>
             <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
@@ -37,16 +39,12 @@ $this->params['breadcrumbs'][] = $this->title;
             'id',
             'username',
             'email:email',
-            ['label' => 'Rol / Puesto', 'value' => $model->getPrimaryRoleLabel()],
-            ['attribute' => 'status', 'format' => 'raw', 'value' => StatusHelper::userBadge((int) $model->status)],
+            'primaryRoleLabel:text:Rol / Puesto',
+            'status:userStatus',
             [
+                'attribute' => 'perfil',
                 'label' => 'Perfil',
-                'format' => 'raw',
-                'value' => $model->perfil
-                    ? (Yii::$app->user->can(AuthItem::PERM_VIEW_PERFILES)
-                        ? Html::a(Html::encode($model->perfil->getNombreCompleto()), ['/perfil/view', 'id' => $model->perfil->id])
-                        : Html::encode($model->perfil->getNombreCompleto()))
-                    : null,
+                'format' => ['perfilLink', $canViewPerfiles],
             ],
             'created_at:datetime',
             'updated_at:datetime',

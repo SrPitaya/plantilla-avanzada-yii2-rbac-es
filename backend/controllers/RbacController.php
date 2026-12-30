@@ -15,11 +15,8 @@ use yii\web\Response;
  */
 class RbacController extends BaseAdminController
 {
-    private RbacService $rbacService;
-
-    public function __construct($id, $module, ?RbacService $rbacService = null, $config = [])
+    public function __construct($id, $module, private readonly RbacService $rbacService, $config = [])
     {
-        $this->rbacService = $rbacService ?? new RbacService();
         parent::__construct($id, $module, $config);
     }
 

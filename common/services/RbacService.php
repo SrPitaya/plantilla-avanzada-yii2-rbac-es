@@ -5,6 +5,7 @@ namespace common\services;
 use common\rbac\AuthItem;
 use Yii;
 use yii\db\Query;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Inflector;
 use yii\rbac\DbManager;
 use yii\rbac\ManagerInterface;
@@ -16,11 +17,16 @@ use yii\rbac\Role;
  */
 class RbacService
 {
-    private ManagerInterface $auth;
+    private ?ManagerInterface $auth;
 
     public function __construct(?ManagerInterface $auth = null)
     {
-        $this->auth = $auth ?? Yii::$app->authManager;
+        $this->auth = $auth;
+    }
+
+    private function auth(): ManagerInterface
+    {
+        return $this->auth ?? Yii::$app->authManager;
     }
 
     /**
@@ -30,11 +36,12 @@ class RbacService
      */
     public function getRolesOverview(): array
     {
+        $auth = $this->auth();
         $assignableLabels = AuthItem::assignablePermissions();
-        $roles = $this->auth->getRoles();
+        $roles = AuthItem::sortRoles($auth->getRoles());
 
-        $assignmentTable = $this->auth instanceof DbManager ? $this->auth->assignmentTable : '{{%auth_assignment}}';
-        $itemChildTable = $this->auth instanceof DbManager ? $this->auth->itemChildTable : '{{%auth_item_child}}';
+        $assignmentTable = $auth instanceof DbManager ? $auth->assignmentTable : '{{%auth_assignment}}';
+        $itemChildTable = $auth instanceof DbManager ? $auth->itemChildTable : '{{%auth_item_child}}';
 
         // 1 sola consulta GROUP BY para conteo de usuarios por rol
         $userCounts = (new Query())
@@ -44,57 +51,26 @@ class RbacService
             ->indexBy('item_name')
             ->column();
 
-        // 1 sola consulta para todos los hijos (permisos por rol)
+        // 1 sola consulta para todos los hijos (permisos por rol), agrupados con ArrayHelper::map()
         $childRows = (new Query())
             ->select(['parent', 'child'])
             ->from($itemChildTable)
             ->all();
-
-        $childrenByParent = [];
-        foreach ($childRows as $row) {
-            $childrenByParent[$row['parent']][] = $row['child'];
-        }
-
-        // Ordenar: roles base primero, personalizados alfabéticamente
-        $priority = [AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_OPERADOR];
-        $labels = [];
-        foreach ($roles as $role) {
-            $labels[$role->name] = is_array($role->data) && !empty($role->data['label'])
-                ? (string) $role->data['label']
-                : $role->name;
-        }
-
-        uksort($roles, static function (string $a, string $b) use ($priority, $labels): int {
-            $pa = array_search($a, $priority, true);
-            $pb = array_search($b, $priority, true);
-            if ($pa !== false && $pb !== false) {
-                return $pa <=> $pb;
-            }
-            if ($pa !== false) {
-                return -1;
-            }
-            if ($pb !== false) {
-                return 1;
-            }
-            return strcasecmp($labels[$a], $labels[$b]);
-        });
+        $childrenByParent = ArrayHelper::map($childRows, 'child', 'child', 'parent');
 
         $overview = [];
         foreach ($roles as $role) {
-            $directChildren = $childrenByParent[$role->name] ?? [];
-            $humanPerms = [];
-            foreach ($directChildren as $childName) {
-                if (isset($assignableLabels[$childName])) {
-                    $humanPerms[] = $assignableLabels[$childName];
-                }
-            }
+            $humanPerms = array_values(array_intersect_key(
+                $assignableLabels,
+                $childrenByParent[$role->name] ?? []
+            ));
 
             $usersCount = (int) ($userCounts[$role->name] ?? 0);
             $isProtected = in_array($role->name, AuthItem::protectedRoles(), true);
 
             $overview[] = [
                 'name' => $role->name,
-                'label' => $labels[$role->name],
+                'label' => AuthItem::extractRoleLabel($role),
                 'description' => (string) $role->description,
                 'permissions' => $humanPerms,
                 'permissionsCount' => count($humanPerms),
@@ -120,23 +96,17 @@ class RbacService
             return $all;
         }
 
-        $itemChildTable = $this->auth instanceof DbManager ? $this->auth->itemChildTable : '{{%auth_item_child}}';
+        $auth = $this->auth();
+        $itemChildTable = $auth instanceof DbManager ? $auth->itemChildTable : '{{%auth_item_child}}';
         $rolesWithManage = (new Query())
             ->select('parent')
             ->from($itemChildTable)
             ->where(['child' => AuthItem::PERM_MANAGE_ROLES])
             ->column();
-        $blocked = array_flip($rolesWithManage);
 
-        $filtered = [];
-        foreach ($all as $roleName => $label) {
-            if ($roleName === AuthItem::ROLE_SUPER_ADMIN || isset($blocked[$roleName])) {
-                continue;
-            }
-            $filtered[$roleName] = $label;
-        }
+        $blocked = array_flip(array_merge([AuthItem::ROLE_SUPER_ADMIN], $rolesWithManage));
 
-        return $filtered;
+        return array_diff_key($all, $blocked);
     }
 
     /**
@@ -150,6 +120,7 @@ class RbacService
             throw new \DomainException('El rol de Super Administrador está protegido y no puede modificarse.');
         }
 
+        $auth = $this->auth();
         $selected = array_values(array_unique($permissions));
         if (!empty($selected) && !in_array(AuthItem::PERM_ACCESS_BACKEND, $selected, true)) {
             $selected[] = AuthItem::PERM_ACCESS_BACKEND;
@@ -157,22 +128,22 @@ class RbacService
 
         if ($existingRole === null) {
             $slug = $this->generateUniqueSlug($label);
-            $role = $this->auth->createRole($slug);
+            $role = $auth->createRole($slug);
             $role->description = $description;
             $role->data = ['label' => $label];
-            $this->auth->add($role);
+            $auth->add($role);
         } else {
             $role = $existingRole;
             $role->description = $description;
             $role->data = ['label' => $label];
-            $this->auth->update($role->name, $role);
-            $this->auth->removeChildren($role);
+            $auth->update($role->name, $role);
+            $auth->removeChildren($role);
         }
 
         foreach ($selected as $permName) {
-            $perm = $this->auth->getPermission($permName);
+            $perm = $auth->getPermission($permName);
             if ($perm !== null) {
-                $this->auth->addChild($role, $perm);
+                $auth->addChild($role, $perm);
             }
         }
 
@@ -190,14 +161,15 @@ class RbacService
             throw new \DomainException('No se puede eliminar un rol base protegido.');
         }
 
-        $assignedUsers = $this->auth->getUserIdsByRole($role->name);
+        $auth = $this->auth();
+        $assignedUsers = $auth->getUserIdsByRole($role->name);
         if (!empty($assignedUsers)) {
             throw new \DomainException(
                 'No se puede eliminar este rol porque tiene ' . count($assignedUsers) . ' usuario(s) asignado(s). Reasigna esos usuarios primero.'
             );
         }
 
-        $this->auth->remove($role);
+        $auth->remove($role);
         AuthItem::clearRoleListCache();
     }
 
@@ -206,22 +178,24 @@ class RbacService
      */
     public function syncUserRole(int $userId, ?string $roleName): void
     {
-        $this->auth->revokeAll($userId);
+        $auth = $this->auth();
+        $auth->revokeAll($userId);
 
         if (empty($roleName)) {
             return;
         }
 
-        $role = $this->auth->getRole($roleName);
+        $role = $auth->getRole($roleName);
         if ($role === null) {
             throw new \DomainException("El rol '{$roleName}' no existe en RBAC.");
         }
 
-        $this->auth->assign($role, $userId);
+        $auth->assign($role, $userId);
     }
 
     private function generateUniqueSlug(string $label): string
     {
+        $auth = $this->auth();
         $base = Inflector::slug($label, '_');
         if ($base === '') {
             $base = 'rol';
@@ -230,7 +204,7 @@ class RbacService
 
         $candidate = $base;
         $i = 2;
-        while ($this->auth->getRole($candidate) !== null || $this->auth->getPermission($candidate) !== null) {
+        while ($auth->getRole($candidate) !== null || $auth->getPermission($candidate) !== null) {
             $candidate = $base . '_' . $i;
             $i++;
         }

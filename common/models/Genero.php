@@ -5,7 +5,6 @@ namespace common\models;
 use Yii;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use yii\helpers\ArrayHelper;
 
 /**
  * Modelo ActiveRecord para la tabla `{{%genero}}`.
@@ -55,12 +54,10 @@ class Genero extends ActiveRecord
      */
     public static function getLista(): array
     {
-        $rows = static::find()
-            ->select(['id', 'nombre'])
+        return static::find()
+            ->select(['nombre'])
+            ->indexBy('id')
             ->orderBy(['id' => SORT_ASC])
-            ->asArray()
-            ->all();
-
-        return ArrayHelper::map($rows, 'id', 'nombre');
+            ->column();
     }
 }

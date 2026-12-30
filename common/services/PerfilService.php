@@ -3,7 +3,6 @@
 namespace common\services;
 
 use common\models\User;
-use yii\helpers\ArrayHelper;
 
 /**
  * Servicio auxiliar para consultas de dominio sobre perfiles.
@@ -17,14 +16,12 @@ class PerfilService
      */
     public function getUsersWithoutPerfil(): array
     {
-        $rows = User::find()
+        return User::find()
             ->withoutPerfil()
-            ->select(['user.id', 'user.username'])
+            ->select(['user.username'])
+            ->indexBy('id')
             ->orderBy(['user.username' => SORT_ASC])
-            ->asArray()
-            ->all();
-
-        return ArrayHelper::map($rows, 'id', 'username');
+            ->column();
     }
 
     /**

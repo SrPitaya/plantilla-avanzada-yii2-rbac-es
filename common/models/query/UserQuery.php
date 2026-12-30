@@ -2,6 +2,7 @@
 
 namespace common\models\query;
 
+use common\models\AuthAssignment;
 use common\models\Perfil;
 use common\models\User;
 use yii\db\ActiveQuery;
@@ -21,6 +22,18 @@ class UserQuery extends ActiveQuery
     public function inactive(): self
     {
         return $this->andWhere(['user.status' => User::STATUS_INACTIVE]);
+    }
+
+    /**
+     * Filtra usuarios que poseen asignado un rol RBAC específico.
+     */
+    public function withRole(string $roleName): self
+    {
+        $userIds = AuthAssignment::find()
+            ->select('user_id')
+            ->where(['item_name' => $roleName]);
+
+        return $this->andWhere(['in', 'user.id', $userIds]);
     }
 
     /**

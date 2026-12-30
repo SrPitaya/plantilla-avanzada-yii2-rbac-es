@@ -1,10 +1,9 @@
 <?php
 
-use common\helpers\GridHelper;
-use common\helpers\StatusHelper;
 use common\models\Genero;
 use yii\bootstrap5\Html;
 use yii\grid\ActionColumn;
+use yii\grid\GridView;
 use yii\widgets\Pjax;
 
 /** @var yii\web\View $this */
@@ -23,17 +22,17 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php Pjax::begin(); ?>
 
-    <?= GridHelper::render([
+    <?= GridView::widget([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
             'id',
             'nombre',
             [
+                'attribute' => 'perfilesCount',
                 'label' => 'Perfiles Asociados',
-                'format' => 'raw',
+                'format' => ['usageCount', 'perfil', 'perfiles'],
                 'contentOptions' => ['class' => 'text-center'],
-                'value' => static fn (Genero $model): string => StatusHelper::usageBadge((int) $model->perfilesCount, 'perfil', 'perfiles'),
             ],
             [
                 'class' => ActionColumn::class,
