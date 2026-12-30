@@ -76,7 +76,7 @@ class RoleForm extends Model
                 'each',
                 'rule' => ['in', 'range' => array_keys(AuthItem::assignablePermissions()), 'strict' => true],
                 'allowMessageFromRule' => false,
-                'message' => 'Se seleccionó un permiso no válido.',
+                'message' => 'Uno de los permisos elegidos no existe. Recarga la página e intenta de nuevo.',
             ],
         ];
     }

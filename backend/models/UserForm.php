@@ -186,7 +186,7 @@ class UserForm extends Model
             return false;
         } catch (\Throwable $e) {
             Yii::error($e->getMessage(), __METHOD__);
-            $this->addError('username', 'Ocurrió un error guardando el usuario.');
+            $this->addError('username', 'No se pudo guardar el usuario. Intenta de nuevo en unos momentos.');
             return false;
         }
     }

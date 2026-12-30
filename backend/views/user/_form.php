@@ -43,7 +43,7 @@ $editingSelf = $model->isEditingSelf();
 
     <div class="form-group mt-3">
         <?= Html::submitButton(
-            $model->isNewRecord() ? 'Crear' : 'Actualizar',
+            $model->isNewRecord() ? 'Crear usuario' : 'Guardar cambios',
             ['class' => $model->isNewRecord() ? 'btn btn-success' : 'btn btn-primary']
         ) ?>
         <?= Html::a('Cancelar', ['index'], ['class' => 'btn btn-outline-secondary ms-2']) ?>

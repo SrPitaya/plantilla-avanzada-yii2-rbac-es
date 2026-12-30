@@ -12,9 +12,9 @@ use yii\bootstrap5\Html;
  */
 ?>
 
-<h5 class="mt-3 mb-2">Selecciona los permisos de este rol</h5>
+<h5 class="mt-3 mb-2">Permisos del rol</h5>
 <p class="text-muted small">
-    Nota: Todo trabajador con acceso al panel podrá ver y editar automáticamente su propio perfil desde <strong>Mi Perfil</strong>.
+    Todos los roles con acceso al panel pueden editar su propio perfil.
 </p>
 
 <?= Html::activeHiddenInput($model, 'permissions', ['value' => '', 'id' => false]) ?>

@@ -15,13 +15,12 @@ $this->title = 'Panel Interno';
         <div class="container-fluid py-3 text-center">
             <h1 class="display-5 fw-bold"><?= Html::encode($this->title) ?></h1>
             <p class="fs-5 fw-light">
-                Bienvenido, <strong><?= Html::encode($username) ?></strong>
-                (<?= Html::encode($roleLabel) ?>). Solo verás los módulos autorizados para tu rol.
+                Hola, <strong><?= Html::encode($username) ?></strong> · <?= Html::encode($roleLabel) ?>.
             </p>
             <p class="mb-0">
-                <?= Html::a('Ver Mi Perfil', ['/perfil/mi-perfil'], ['class' => 'btn btn-primary me-2']) ?>
+                <?= Html::a('Ver mi perfil', ['/perfil/mi-perfil'], ['class' => 'btn btn-primary me-2']) ?>
                 <?php if ($canManageRoles): ?>
-                    <?= Html::a('Configurar Roles y Permisos', ['/rbac/index'], ['class' => 'btn btn-outline-primary']) ?>
+                    <?= Html::a('Gestionar roles', ['/rbac/index'], ['class' => 'btn btn-outline-primary']) ?>
                 <?php endif; ?>
             </p>
         </div>

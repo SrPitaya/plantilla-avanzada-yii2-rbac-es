@@ -19,10 +19,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <?= $this->render('_fields', ['form' => $form, 'model' => $model]) ?>
 
     <div class="form-group mt-3">
-        <?= Html::submitButton(
-            $model->isNewRecord ? 'Guardar Mi Perfil' : 'Actualizar Mi Perfil',
-            ['class' => 'btn btn-primary']
-        ) ?>
+        <?= Html::submitButton('Guardar cambios', ['class' => 'btn btn-primary']) ?>
         <?php if (!$model->isNewRecord): ?>
             <?= Html::a('Cancelar', ['mi-perfil'], ['class' => 'btn btn-outline-secondary ms-2']) ?>
         <?php endif; ?>

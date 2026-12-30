@@ -41,7 +41,7 @@ class LoginForm extends Model
         if (!$this->hasErrors()) {
             $user = $this->getUser();
             if (!$user || !$user->validatePassword((string) $this->password)) {
-                $this->addError($attribute, Yii::t('app', 'Usuario o contraseña incorrectos.'));
+                $this->addError($attribute, 'Usuario o contraseña incorrectos. Verifica tus datos e intenta de nuevo.');
             }
         }
     }

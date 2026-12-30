@@ -26,7 +26,7 @@ $canViewPerfiles = $user->can(AuthItem::PERM_VIEW_PERFILES);
             <?= Html::a('Eliminar', ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
-                    'confirm' => '¿Estás seguro de eliminar este usuario?',
+                    'confirm' => '¿Eliminar a "' . $model->username . '"? Perderá acceso al panel. Esta acción no se puede deshacer.',
                     'method' => 'post',
                 ],
             ]) ?>

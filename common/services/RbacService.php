@@ -175,7 +175,7 @@ class RbacService
 
         $role = $auth->getRole($roleName);
         if ($role === null) {
-            throw new \DomainException("El rol '{$roleName}' no existe en RBAC.");
+            throw new \DomainException("El rol '{$roleName}' no existe. Elige un rol de la lista.");
         }
 
         $auth->assign($role, $userId);

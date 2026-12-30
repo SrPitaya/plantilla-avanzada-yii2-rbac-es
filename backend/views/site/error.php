@@ -18,10 +18,10 @@ $this->title = $name;
     </div>
 
     <p>
-        El error anterior ocurrió mientras el servidor procesaba tu solicitud.
+        El servidor no pudo procesar esta solicitud.
     </p>
     <p>
-        Por favor contáctanos si crees que se trata de un error del servidor. Gracias.
+        Intenta de nuevo o avisa al administrador si el problema continúa.
     </p>
 
 </div>

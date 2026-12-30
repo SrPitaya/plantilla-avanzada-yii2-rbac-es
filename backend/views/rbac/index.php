@@ -7,7 +7,7 @@ use yii\grid\GridView;
 /** @var yii\web\View $this */
 /** @var yii\data\ArrayDataProvider $rolesProvider */
 
-$this->title = 'Roles y Permisos';
+$this->title = 'Roles y permisos';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="rbac-index">
@@ -15,10 +15,10 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p class="text-muted">
-        Crea puestos de trabajo (por ejemplo <em>Cajero</em>, <em>Almacenista</em> o <em>Soporte</em>) y elige con casillas qué módulos puede usar cada uno. Solo se pueden eliminar roles sin usuarios asignados.
+        Define puestos (ej. <em>Cajero</em>, <em>Soporte</em>) y elige sus permisos con casillas. Solo puedes eliminar roles sin usuarios asignados.
     </p>
 
-    <p><?= Html::a('Crear Nuevo Rol', ['create'], ['class' => 'btn btn-success']) ?></p>
+    <p><?= Html::a('Crear rol', ['create'], ['class' => 'btn btn-success']) ?></p>
 
     <?= GridView::widget([
         'dataProvider' => $rolesProvider,

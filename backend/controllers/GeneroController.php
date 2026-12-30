@@ -64,7 +64,7 @@ class GeneroController extends BaseAdminController
     {
         $model = $this->findModel($id);
         if ($model->getPerfiles()->exists()) {
-            Yii::$app->session->setFlash('error', 'No se puede eliminar este género porque está asignado a uno o más perfiles.');
+            Yii::$app->session->setFlash('error', 'No se puede eliminar este género porque está en uso en uno o más perfiles. Reasigna esos perfiles primero.');
             return $this->redirect(['index']);
         }
 

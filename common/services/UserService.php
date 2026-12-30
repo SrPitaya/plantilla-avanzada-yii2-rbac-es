@@ -42,7 +42,7 @@ class UserService
             }
 
             if (!$user->save()) {
-                throw new \DomainException('Error de validación al guardar usuario.');
+                throw new \DomainException('No se pudo guardar el usuario. Revisa los datos marcados.');
             }
 
             $this->rbacService->syncUserRole((int) $user->id, $roleName);
@@ -73,7 +73,7 @@ class UserService
     public function deleteUser(User $user, ?int $actingUserId = null): void
     {
         if ($actingUserId !== null && (int) $user->id === $actingUserId) {
-            throw new \DomainException('No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.');
+            throw new \DomainException('No puedes eliminar tu propia cuenta mientras estás conectado.');
         }
 
         Yii::$app->db->transaction(function () use ($user): void {
