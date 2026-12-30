@@ -45,7 +45,10 @@ class LoginCest
         $I->fillField('Contraseña', 'password_0');
         $I->click('login-button');
 
-        $I->see('Cerrar sesión (erau)', 'form button[type=submit]');
+        $I->see('erau', 'nav.navbar');
+        $I->seeLink('Mi Perfil');
+        $I->seeLink('Ver Sitio Público');
+        $I->seeLink('Cerrar sesión');
         $I->dontSeeLink('Iniciar Sesión');
     }
 }

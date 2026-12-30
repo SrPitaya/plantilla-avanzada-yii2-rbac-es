@@ -5,6 +5,7 @@
 
 use backend\assets\AppAsset;
 use backend\widgets\AdminNavbar;
+use backend\widgets\AdminSidebar;
 use common\widgets\Alert;
 use yii\bootstrap5\Breadcrumbs;
 use yii\bootstrap5\Html;
@@ -28,20 +29,24 @@ AppAsset::register($this);
     <?= AdminNavbar::widget() ?>
 </header>
 
-<main role="main" class="flex-shrink-0">
-    <div class="container">
-        <?= Breadcrumbs::widget([
-            'links' => $this->params['breadcrumbs'] ?? [],
-        ]) ?>
-        <?= Alert::widget() ?>
-        <?= $content ?>
-    </div>
-</main>
+<div class="row g-0 flex-grow-1 w-100">
+    <?= AdminSidebar::widget() ?>
 
-<footer class="footer mt-auto py-3 text-muted">
-    <div class="container">
-        <p class="float-start">&copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?></p>
-        <p class="float-end"><?= Yii::powered() ?></p>
+    <main role="main" class="col-12 col-lg-9 col-xl-10">
+        <div class="container-fluid px-4 py-4">
+            <?= Breadcrumbs::widget([
+                'links' => $this->params['breadcrumbs'] ?? [],
+            ]) ?>
+            <?= Alert::widget() ?>
+            <?= $content ?>
+        </div>
+    </main>
+</div>
+
+<footer class="footer mt-auto py-3 text-muted border-top">
+    <div class="container-fluid px-4">
+        <p class="float-start mb-0">&copy; <?= Html::encode(Yii::$app->name) ?> <?= date('Y') ?></p>
+        <p class="float-end mb-0"><?= Yii::powered() ?></p>
     </div>
 </footer>
 

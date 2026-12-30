@@ -2,83 +2,83 @@
 
 namespace backend\widgets;
 
-use common\rbac\AuthItem;
 use Yii;
 use yii\base\Widget;
 use yii\bootstrap5\Html;
 use yii\bootstrap5\Nav;
-use yii\bootstrap5\NavBar;
 
 /**
- * Widget nativo de navegación del panel administrativo.
- * Separa la lógica de menú y permisos RBAC fuera del layout HTML `backend/views/layouts/main.php`.
+ * Barra superior minimalista usando solo clases nativas de Bootstrap 5 (sin CSS propio).
+ * Separa la cuenta personal (`Mi Perfil`, `Ver Sitio Público`, `Cerrar sesión`)
+ * en un Dropdown a la derecha, lejos de los módulos operativos.
  */
 class AdminNavbar extends Widget
 {
     public string $brandLabel = 'Yii2 Panel';
+    public string $sidebarId = 'admin-sidebar';
 
     public function run(): string
     {
-        ob_start();
+        $toggleButton = Html::button(
+            Html::tag('span', '', ['class' => 'navbar-toggler-icon']),
+            [
+                'type' => 'button',
+                'class' => 'navbar-toggler d-lg-none me-2',
+                'data-bs-toggle' => 'offcanvas',
+                'data-bs-target' => '#' . $this->sidebarId,
+                'aria-controls' => $this->sidebarId,
+                'aria-label' => 'Abrir menú de navegación',
+            ]
+        );
 
-        NavBar::begin([
-            'brandLabel' => $this->brandLabel,
-            'brandUrl' => Yii::$app->homeUrl,
-            'options' => [
-                'class' => 'navbar navbar-expand-lg navbar-dark bg-dark fixed-top',
-            ],
+        $brand = Html::a(Html::encode($this->brandLabel), Yii::$app->homeUrl, ['class' => 'navbar-brand mb-0 me-auto']);
+
+        $accountNav = Nav::widget([
+            'options' => ['class' => 'navbar-nav ms-auto'],
+            'items' => $this->buildAccountItems(Yii::$app->user->isGuest),
         ]);
 
-        echo Nav::widget([
-            'options' => ['class' => 'navbar-nav me-auto mb-2 mb-lg-0'],
-            'items' => $this->buildMenuItems(),
-        ]);
-
-        echo $this->renderSessionControl();
-
-        NavBar::end();
-
-        return (string) ob_get_clean();
+        return Html::tag(
+            'nav',
+            Html::tag('div', $toggleButton . $brand . $accountNav, ['class' => 'container-fluid']),
+            ['class' => 'navbar navbar-expand navbar-light bg-light border-bottom sticky-top']
+        );
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function buildMenuItems(): array
+    private function buildAccountItems(bool $isGuest): array
     {
-        $user = Yii::$app->user;
-
-        return [
-            ['label' => 'Inicio', 'url' => ['/site/index']],
-            ['label' => 'Usuarios', 'url' => ['/user/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_USERS)],
-            ['label' => 'Perfiles', 'url' => ['/perfil/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_PERFILES)],
-            ['label' => 'Roles y Permisos', 'url' => ['/rbac/index'], 'visible' => $user->can(AuthItem::PERM_MANAGE_ROLES)],
-            ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil'], 'visible' => !$user->isGuest],
-            [
-                'label' => 'Sitio Público',
-                'url' => Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']),
-                'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
-            ],
-        ];
-    }
-
-    private function renderSessionControl(): string
-    {
-        $user = Yii::$app->user;
-
-        if ($user->isGuest) {
-            return Html::tag(
-                'div',
-                Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link text-decoration-none text-light text-nowrap']),
-                ['class' => 'd-flex']
-            );
+        if ($isGuest) {
+            return [
+                ['label' => 'Iniciar Sesión', 'url' => ['/site/login']],
+            ];
         }
 
-        return Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
-            . Html::submitButton(
-                'Cerrar sesión (' . Html::encode($user->identity->username) . ')',
-                ['class' => 'btn btn-link logout text-decoration-none text-light text-nowrap']
-            )
-            . Html::endForm();
+        $username = (string) Yii::$app->user->identity->username;
+        $frontendUrl = Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']);
+
+        return [
+            [
+                'label' => $username,
+                'dropdownOptions' => ['class' => 'dropdown-menu dropdown-menu-end'],
+                'items' => [
+                    ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil']],
+                    '-',
+                    [
+                        'label' => 'Ver Sitio Público',
+                        'url' => $frontendUrl,
+                        'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
+                    ],
+                    '-',
+                    [
+                        'label' => 'Cerrar sesión',
+                        'url' => ['/site/logout'],
+                        'linkOptions' => ['data-method' => 'post', 'class' => 'dropdown-item text-danger'],
+                    ],
+                ],
+            ],
+        ];
     }
 }
