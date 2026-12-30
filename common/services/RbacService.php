@@ -4,13 +4,15 @@ namespace common\services;
 
 use common\rbac\AuthItem;
 use Yii;
+use yii\db\Query;
 use yii\helpers\Inflector;
+use yii\rbac\DbManager;
 use yii\rbac\ManagerInterface;
 use yii\rbac\Role;
 
 /**
  * Servicio de orquestación para el RBAC universal sobre `yii\rbac\DbManager`.
- * Centraliza lectura, creación, actualización, borrado seguro y filtrado de roles asignables.
+ * Centraliza lectura (optimizada sin queries en bucle), creación, actualización y borrado seguro.
  */
 class RbacService
 {
@@ -22,36 +24,77 @@ class RbacService
     }
 
     /**
-     * Resumen estructurado de roles para listados en UI (incluye conteo de usuarios y protección).
+     * Resumen estructurado de roles en O(1) consultas SQL (sin queries dentro del foreach).
      *
      * @return array<int, array<string, mixed>>
      */
     public function getRolesOverview(): array
     {
         $assignableLabels = AuthItem::assignablePermissions();
-        $orderedNames = array_keys(AuthItem::getDynamicRoleList());
-        $overview = [];
+        $roles = $this->auth->getRoles();
 
-        foreach ($orderedNames as $roleName) {
-            $role = $this->auth->getRole($roleName);
-            if ($role === null) {
-                continue;
+        $assignmentTable = $this->auth instanceof DbManager ? $this->auth->assignmentTable : '{{%auth_assignment}}';
+        $itemChildTable = $this->auth instanceof DbManager ? $this->auth->itemChildTable : '{{%auth_item_child}}';
+
+        // 1 sola consulta GROUP BY para conteo de usuarios por rol
+        $userCounts = (new Query())
+            ->select(['cnt' => 'COUNT(*)'])
+            ->from($assignmentTable)
+            ->groupBy('item_name')
+            ->indexBy('item_name')
+            ->column();
+
+        // 1 sola consulta para todos los hijos (permisos por rol)
+        $childRows = (new Query())
+            ->select(['parent', 'child'])
+            ->from($itemChildTable)
+            ->all();
+
+        $childrenByParent = [];
+        foreach ($childRows as $row) {
+            $childrenByParent[$row['parent']][] = $row['child'];
+        }
+
+        // Ordenar: roles base primero, personalizados alfabéticamente
+        $priority = [AuthItem::ROLE_SUPER_ADMIN, AuthItem::ROLE_ADMIN, AuthItem::ROLE_OPERADOR];
+        $labels = [];
+        foreach ($roles as $role) {
+            $labels[$role->name] = is_array($role->data) && !empty($role->data['label'])
+                ? (string) $role->data['label']
+                : $role->name;
+        }
+
+        uksort($roles, static function (string $a, string $b) use ($priority, $labels): int {
+            $pa = array_search($a, $priority, true);
+            $pb = array_search($b, $priority, true);
+            if ($pa !== false && $pb !== false) {
+                return $pa <=> $pb;
             }
+            if ($pa !== false) {
+                return -1;
+            }
+            if ($pb !== false) {
+                return 1;
+            }
+            return strcasecmp($labels[$a], $labels[$b]);
+        });
 
-            $rolePerms = array_keys($this->auth->getPermissionsByRole($role->name));
+        $overview = [];
+        foreach ($roles as $role) {
+            $directChildren = $childrenByParent[$role->name] ?? [];
             $humanPerms = [];
-            foreach ($rolePerms as $pName) {
-                if (isset($assignableLabels[$pName])) {
-                    $humanPerms[] = $assignableLabels[$pName];
+            foreach ($directChildren as $childName) {
+                if (isset($assignableLabels[$childName])) {
+                    $humanPerms[] = $assignableLabels[$childName];
                 }
             }
 
-            $usersCount = count($this->auth->getUserIdsByRole($role->name));
+            $usersCount = (int) ($userCounts[$role->name] ?? 0);
             $isProtected = in_array($role->name, AuthItem::protectedRoles(), true);
 
             $overview[] = [
                 'name' => $role->name,
-                'label' => AuthItem::getRoleLabel($role->name),
+                'label' => $labels[$role->name],
                 'description' => (string) $role->description,
                 'permissions' => $humanPerms,
                 'permissionsCount' => count($humanPerms),
@@ -77,13 +120,17 @@ class RbacService
             return $all;
         }
 
+        $itemChildTable = $this->auth instanceof DbManager ? $this->auth->itemChildTable : '{{%auth_item_child}}';
+        $rolesWithManage = (new Query())
+            ->select('parent')
+            ->from($itemChildTable)
+            ->where(['child' => AuthItem::PERM_MANAGE_ROLES])
+            ->column();
+        $blocked = array_flip($rolesWithManage);
+
         $filtered = [];
         foreach ($all as $roleName => $label) {
-            if ($roleName === AuthItem::ROLE_SUPER_ADMIN) {
-                continue;
-            }
-            $perms = $this->auth->getPermissionsByRole($roleName);
-            if (isset($perms[AuthItem::PERM_MANAGE_ROLES])) {
+            if ($roleName === AuthItem::ROLE_SUPER_ADMIN || isset($blocked[$roleName])) {
                 continue;
             }
             $filtered[$roleName] = $label;
@@ -129,6 +176,8 @@ class RbacService
             }
         }
 
+        AuthItem::clearRoleListCache();
+
         return $role;
     }
 
@@ -149,6 +198,7 @@ class RbacService
         }
 
         $this->auth->remove($role);
+        AuthItem::clearRoleListCache();
     }
 
     /**

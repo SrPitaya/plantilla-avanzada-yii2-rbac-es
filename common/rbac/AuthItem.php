@@ -94,6 +94,17 @@ final class AuthItem
         return $flat;
     }
 
+    /** @var array<string, string>|null Memoización en memoria por petición para evitar N+1 en GridView */
+    private static ?array $roleListCache = null;
+
+    /**
+     * Limpia la memoización en memoria tras crear/editar/eliminar un rol en el mismo request.
+     */
+    public static function clearRoleListCache(): void
+    {
+        self::$roleListCache = null;
+    }
+
     /**
      * Devuelve dinámicamente todos los roles registrados en `Yii::$app->authManager`
      * en formato [name => etiqueta legible], incluyendo roles creados por el cliente.
@@ -102,6 +113,10 @@ final class AuthItem
      */
     public static function getDynamicRoleList(): array
     {
+        if (self::$roleListCache !== null) {
+            return self::$roleListCache;
+        }
+
         $auth = Yii::$app->authManager;
         if ($auth === null) {
             return [];
@@ -132,6 +147,8 @@ final class AuthItem
             }
             return strcasecmp($list[$a], $list[$b]);
         });
+
+        self::$roleListCache = $list;
 
         return $list;
     }
