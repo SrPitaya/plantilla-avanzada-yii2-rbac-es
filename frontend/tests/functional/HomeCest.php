@@ -8,10 +8,10 @@ class HomeCest
 {
     public function checkOpen(FunctionalTester $I)
     {
-        $I->amOnRoute(\Yii::$app->homeUrl);
-        $I->see('My Application');
-        $I->seeLink('About');
-        $I->click('About');
+        $I->amOnRoute('site/index');
+        $I->see('Plantilla Avanzada Yii2 RBAC ES');
+        $I->seeLink('Acerca de');
+        $I->click('Acerca de');
         $I->see('This is the About page.');
     }
 }

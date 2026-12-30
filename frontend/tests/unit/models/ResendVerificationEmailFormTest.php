@@ -2,10 +2,10 @@
 
 namespace frontend\tests\unit\models;
 
-
 use Codeception\Test\Unit;
 use common\fixtures\UserFixture;
 use frontend\models\ResendVerificationEmailForm;
+use Yii;
 
 class ResendVerificationEmailFormTest extends Unit
 {
@@ -14,59 +14,50 @@ class ResendVerificationEmailFormTest extends Unit
      */
     protected $tester;
 
-
     public function _before()
     {
         $this->tester->haveFixtures([
             'user' => [
                 'class' => UserFixture::class,
-                'dataFile' => codecept_data_dir() . 'user.php'
-            ]
+                'dataFile' => codecept_data_dir() . 'user.php',
+            ],
         ]);
     }
 
     public function testWrongEmailAddress()
     {
         $model = new ResendVerificationEmailForm();
-        $model->attributes = [
-            'email' => 'aaa@bbb.cc'
-        ];
+        $model->attributes = ['email' => 'aaa@bbb.cc'];
 
         verify($model->validate())->false();
         verify($model->hasErrors())->true();
-        verify($model->getFirstError('email'))->equals('There is no user with this email address.');
+        verify($model->getFirstError('email'))->equals('No existe un usuario pendiente de verificación con este correo electrónico.');
     }
 
     public function testEmptyEmailAddress()
     {
         $model = new ResendVerificationEmailForm();
-        $model->attributes = [
-            'email' => ''
-        ];
+        $model->attributes = ['email' => ''];
 
         verify($model->validate())->false();
         verify($model->hasErrors())->true();
-        verify($model->getFirstError('email'))->equals('Email cannot be blank.');
+        verify($model->getFirstError('email'))->equals('Email no puede estar vacío.');
     }
 
     public function testResendToActiveUser()
     {
         $model = new ResendVerificationEmailForm();
-        $model->attributes = [
-            'email' => 'test2@mail.com'
-        ];
+        $model->attributes = ['email' => 'test2@mail.com'];
 
         verify($model->validate())->false();
         verify($model->hasErrors())->true();
-        verify($model->getFirstError('email'))->equals('There is no user with this email address.');
+        verify($model->getFirstError('email'))->equals('No existe un usuario pendiente de verificación con este correo electrónico.');
     }
 
     public function testSuccessfullyResend()
     {
         $model = new ResendVerificationEmailForm();
-        $model->attributes = [
-            'email' => 'test@mail.com'
-        ];
+        $model->attributes = ['email' => 'test@mail.com'];
 
         verify($model->validate())->true();
         verify($model->hasErrors())->false();
@@ -78,8 +69,8 @@ class ResendVerificationEmailFormTest extends Unit
 
         verify($mail)->instanceOf('yii\mail\MessageInterface');
         verify($mail->getTo())->arrayHasKey('test@mail.com');
-        verify($mail->getFrom())->arrayHasKey(\Yii::$app->params['supportEmail']);
-        verify($mail->getSubject())->equals('Account registration at ' . \Yii::$app->name);
+        verify($mail->getFrom())->arrayHasKey(Yii::$app->params['supportEmail']);
+        verify($mail->getSubject())->equals('Verificación de cuenta en ' . Yii::$app->name);
         verify($mail->toString())->stringContainsString('4ch0qbfhvWwkcuWqjN8SWRq72SOw1KYT_1548675330');
     }
 }

@@ -3,7 +3,10 @@
 namespace frontend\tests\unit\models;
 
 use common\fixtures\UserFixture;
+use common\models\User;
+use common\rbac\AuthItem;
 use frontend\models\SignupForm;
+use Yii;
 
 class SignupFormTest extends \Codeception\Test\Unit
 {
@@ -12,18 +15,17 @@ class SignupFormTest extends \Codeception\Test\Unit
      */
     protected $tester;
 
-
-    public function _before()
+    public function _before(): void
     {
         $this->tester->haveFixtures([
             'user' => [
                 'class' => UserFixture::class,
-                'dataFile' => codecept_data_dir() . 'user.php'
-            ]
+                'dataFile' => codecept_data_dir() . 'user.php',
+            ],
         ]);
     }
 
-    public function testCorrectSignup()
+    public function testCorrectSignup(): void
     {
         $model = new SignupForm([
             'username' => 'some_username',
@@ -31,28 +33,30 @@ class SignupFormTest extends \Codeception\Test\Unit
             'password' => 'some_password',
         ]);
 
-        $user = $model->signup();
-        verify($user)->notEmpty();
+        $result = $model->signup();
+        verify($result)->notEmpty();
 
-        /** @var \common\models\User $user */
-        $user = $this->tester->grabRecord('common\models\User', [
+        /** @var User $user */
+        $user = $this->tester->grabRecord(User::class, [
             'username' => 'some_username',
             'email' => 'some_email@example.com',
-            'status' => \common\models\User::STATUS_INACTIVE
+            'status' => User::STATUS_INACTIVE,
         ]);
 
-        $this->tester->seeEmailIsSent();
+        verify($user)->notNull();
+        verify(Yii::$app->authManager->getAssignment(AuthItem::ROLE_USUARIO, $user->id))->notNull();
 
+        $this->tester->seeEmailIsSent();
         $mail = $this->tester->grabLastSentEmail();
 
         verify($mail)->instanceOf('yii\mail\MessageInterface');
         verify($mail->getTo())->arrayHasKey('some_email@example.com');
-        verify($mail->getFrom())->arrayHasKey(\Yii::$app->params['supportEmail']);
-        verify($mail->getSubject())->equals('Account registration at ' . \Yii::$app->name);
+        verify($mail->getFrom())->arrayHasKey(Yii::$app->params['supportEmail']);
+        verify($mail->getSubject())->equals('Registro de cuenta en ' . Yii::$app->name);
         verify($mail->toString())->stringContainsString($user->verification_token);
     }
 
-    public function testNotCorrectSignup()
+    public function testNotCorrectSignup(): void
     {
         $model = new SignupForm([
             'username' => 'troy.becker',
@@ -65,8 +69,8 @@ class SignupFormTest extends \Codeception\Test\Unit
         verify($model->getErrors('email'))->notEmpty();
 
         verify($model->getFirstError('username'))
-            ->equals('This username has already been taken.');
+            ->equals('Este nombre de usuario ya está en uso.');
         verify($model->getFirstError('email'))
-            ->equals('This email address has already been taken.');
+            ->equals('Este correo electrónico ya está registrado.');
     }
 }

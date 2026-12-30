@@ -1,135 +1,120 @@
-<p align="center" style="animation: fadeIn 2s;">
-    <a href="https://github.com/yiisoft" target="_blank">
-        <img src="https://avatars0.githubusercontent.com/u/993323" height="100px" style="animation: bounce 2s infinite;">
-    </a>
-    <h1 align="center" style="animation: slideIn 1.5s;">🌱 Plantilla Avanzada Yii2 RBAC ES 🚀</h1>
-    <br>
-</p>
+# Plantilla Avanzada Yii2 RBAC ES
 
-# 📖 Descripción
+Base moderna para aplicaciones web construidas sobre **[Yii 2 Advanced Project Template](https://www.yiiframework.com/)** en español, modernizada siguiendo la documentación oficial de Yii 2.
 
-Se usó como base **La Plantilla Avanzada de Proyecto Yii2** — un esqueleto potente para aplicaciones web complejas de múltiples niveles [Yii2 Framework](https://www.yiiframework.com/).
+---
 
-[![Última versión estable](https://img.shields.io/packagist/v/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
-[![Total de descargas](https://img.shields.io/packagist/dt/yiisoft/yii2-app-advanced.svg)](https://packagist.org/packages/yiisoft/yii2-app-advanced)
-[![Build Status](https://github.com/yiisoft/yii2-app-advanced/workflows/build/badge.svg)](https://github.com/yiisoft/yii2-app-advanced/actions?query=workflow%3Abuild)
+## Características Principales
 
-Pero esta version está personalizada por **SrPitaya** incluye un sistema de **Control de Acceso basado en Roles (RBAC)**, inspirado sino es que copiado del libro  **["Yii2 Para Principiantes"](https://leanpub.com/yii2paraprincipiantes)** — traducción al español realizada por **Víctor Hugo García** del original de **Bill Keck**. ¡Muchas gracias a ellos 2! 🙌
+- **RBAC Nativo de Yii 2 (`yii\rbac\DbManager`):**
+  - Usa las 4 tablas oficiales (`auth_rule`, `auth_item`, `auth_item_child`, `auth_assignment`) con caché habilitada.
+  - Jerarquía de roles: `superAdmin` → `admin` → `usuario`.
+  - Reglas nativas `yii\rbac\Rule`:
+    - `common\rbac\OwnerRule`: valida propiedad del recurso (`$model->user_id === $user`).
+    - `common\rbac\PaidUserRule`: valida membresía de pago (`tipo_usuario.codigo = 'pago'`) + propiedad.
+- **Arquitectura de Capas Limpia (`yii2-app-advanced`):**
+  - `common\models`: `User`, `Perfil`, `Genero`, `TipoUsuario`, `LoginForm` (sin dependencias hacia `frontend` o `backend`, sin HTML en modelos).
+  - `backend\models\UserForm`: Form Model dedicado con creación segura de contraseñas y protección contra escalación de privilegios.
+  - `backend\controllers\BaseAdminController`: `AccessControl` y `VerbFilter` centralizados sin duplicación.
+- **Vistas 100% Nativas de Yii 2 (`yiisoft/yii2-bootstrap5`):**
+  - `ActiveForm`, `NavBar`, `Nav`, `Breadcrumbs`, `Alert`, `Tabs`, `LinkPager`, `GridView` con filtros inline y `Pjax`, `DetailView` y selector de fecha HTML5 nativo (`input('date')`, sin `yii2-jui`).
+- **Flujo Completo de Autenticación:**
+  - Registro (`STATUS_INACTIVE`) → verificación de correo (`VerifyEmailForm` + `ResendVerificationEmailForm`) → activación (`STATUS_ACTIVE`) + asignación automática del rol `usuario`.
+- **Comandos de Consola Oficiales (sin editar PHPMyAdmin a mano):**
+  - `php yii user/create-admin <username> <email> <password>`
+  - `php yii user/assign-role <username> <usuario|admin|superAdmin>`
+  - `php yii rbac/summary`
 
-# 🗂️ Estructura del Proyecto
+---
 
-El proyecto está organizado en tres secciones principales:
+## Requisitos
 
-- **Frontend** 🌐: Carita bonita del sitio web (lo que ve el usuario).
-- **Backend** 🔧: Área secreta de administración (donde pasa la magia de verdad).
-- **Consola** 🖥️: Aplicaciones de línea de comandos (las migraciones iniciales viven aquí).
+- PHP **8.0 – 8.4**
+- Composer **2.x**
+- MySQL **8.0 / 8.4** (o MariaDB equivalente)
 
-# ✨ Características Principales
+---
 
-- 🔐 Sistema RBAC para gestionar usuarios, roles y permisos.
-- 🤝 Ideal para entornos de desarrollo en equipo
+## Instalación Local Paso a Paso
 
-# 🔧 Herramientas Usadas (¡y que te recomiendo usar!)
-
-- PHP **8.3.14** 🐘
-- MySQL **9.1.0** 🐬
-- Composer **2.8.6** 📦
-- Base de datos con **utf8mb4_unicode_ci**
-- Wampserver **3.3.7**
-
-> *Puedes usar otras versiones o herramientas... pero no me hago responsable si no te funciona nada jajaja*
-
-# 🚀 Instalación Local Paso a Paso
-
-**Si usas Wampserver**, abre tu terminal favorita (Git Bash recomendado 💻) o entra directo desde tu Explorador de Archivos:
-
-```bash
-cd /c/wamp64/www
-```
-
-Clona este proyecto:
+### 1. Clonar e instalar dependencias
 
 ```bash
 git clone https://github.com/SrPitaya/plantilla-avanzada-yii2-rbac-es.git
-```
-
-Una vez clonado, mete este comando:
-
-```bash
+cd plantilla-avanzada-yii2-rbac-es
 composer install
 ```
 
-✅ **Crea tu base de datos** (de preferencia llámala `yiirbaces`)  
-✅ **Usa la collation** `utf8mb4_unicode_ci` (la misma que yo usé, no inventes).
-
-Ya con la DB y el proyecto en su sitio, **inicializa la aplicación**:
+### 2. Inicializar el entorno
 
 ```bash
-php init
+php init --env=Development --overwrite=All
 ```
 
-Selecciona `0` ➡️ "Desarrollo" cuando te pregunte el entorno.
+### 3. Crear la base de datos y configurar `common/config/main-local.php`
 
-Ahora, configura tu conexión a la base de datos en el archivo `common/config/main-local.php`, así:
+Crea la base de datos `yiirbaces` (con `utf8mb4_unicode_ci`) y configura la conexión en `common/config/main-local.php`:
 
 ```php
 'db' => [
     'class' => \yii\db\Connection::class,
-    'dsn' => 'mysql:host=localhost;dbname=yiirbaces',
-    'username' => 'tuusername',
-    'password' => 'tupassword',
+    'dsn' => 'mysql:host=127.0.0.1;dbname=yiirbaces',
+    'username' => 'root',
+    'password' => '',
     'charset' => 'utf8mb4',
 ],
 ```
 
-🛠️ Luego viene el momento de la verdad: ejecuta las migraciones:
+### 4. Ejecutar migraciones (incluye tablas oficiales de RBAC)
+
+`console/config/main.php` integra automáticamente `@yii/rbac/migrations`, así que un solo comando crea tanto las tablas RBAC oficiales como las de la aplicación e inicializa los roles y permisos:
 
 ```bash
 php yii migrate
 ```
 
-# 🌐 Acceso en el Navegador
+### 5. Crear el primer Super Administrador desde consola
 
-Si todo ha salido bien (y **encendiste Wampserver**, ¡no olvides prenderlo, por favor!), ahora puedes acceder a tu aplicación en el navegador:
+```bash
+php yii user/create-admin superadmin superadmin@example.com Password123!
+```
 
-- **Frontend**:
-    ```bash
-    http://localhost/yiirbac258B/frontend/web/index.php
-    ```
+Puedes auditar la jerarquía RBAC en cualquier momento con:
 
-- **Backend**:
-    ```bash
-    http://localhost/yiirbac258B/backend/web/index.php
-    ```
+```bash
+php yii rbac/summary
+```
 
-### 🔑 Configuración de Usuarios
+### 6. Ejecutar en local
 
-Una vez dentro, **Registra usuarios** directo del sistema y modifica directamente sus roles, estados y tipos directamente desde tu administrador de base de datos (en **HeidiSQL**, **Workbench**, **PHPMyAdmin** o donde quieras te otorgo el libre albedrio).
+En dos terminales:
 
-#### Ejemplo:
-- Crea un usuario **root** con el siguiente setup:
-  - **Rol**: SuperUsuario
-  - **Estado**: Activo
-  - **Tipo Usuario**:  Pago
+```bash
+# Frontend (http://127.0.0.1:8080)
+php yii serve --docroot=@frontend/web --port=8080
 
-Con este usuario, podrás acceder a todas las áreas y hacer pruebas sin restricciones
+# Backend (http://127.0.0.1:8081)
+php yii serve --docroot=@backend/web --port=8081
+```
 
-### 💡 ¡Ahora, a Testear!
+*(Si despliegas en otro dominio o puerto, configura `frontendHostInfo` y `backendHostInfo` en `common/config/params-local.php` para que `urlManagerFrontend` y `urlManagerBackend` generen los enlaces automáticamente.)*
 
-Con esto listo, prueba diferentes configuraciones y verifica que todo funcione como esperas.
+---
 
-# ✍️ Nota Final 
+## Pruebas Automatizadas (Codeception)
 
-Recuerda: este proyecto puedes **destruirlo, modificarlo y adaptarlo** a tu estilo, pero seguirá siendo **una base sólida** para continuar con tu modelo de negocios y generar...
+1. Crea la base de datos `yiirbaces_test` y configúrala en `common/config/test-local.php`.
+2. Ejecuta las migraciones en el entorno de pruebas:
+   ```bash
+   php yii_test migrate --interactive=0
+   ```
+3. Corre la suite completa:
+   ```bash
+   vendor/bin/codecept run
+   ```
 
-<p align="center" style="font-size: 20px; font-weight: bold; color:rgb(255, 255, 255);">
-    💸 ¡CASH! 💸<br>
-  🤑🤑🤑🤑🤑🤑
-</p>
+---
 
-Si te sirvió, ¡déja una estrella ⭐ y compartelo!
+## Licencia
 
-
-<p align="center" style="font-size: 20px; font-weight: bold; color:rgb(255, 255, 255);">
-  Hecho con ❤️ y dedicación para la comunidad Yii2 en español
-</p>
+BSD-3-Clause — Basado en [Yii 2 Advanced Project Template](https://github.com/yiisoft/yii2-app-advanced).

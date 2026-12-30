@@ -2,12 +2,12 @@
 
 namespace frontend\tests\functional;
 
+use common\models\User;
 use frontend\tests\FunctionalTester;
 
 class SignupCest
 {
     protected $formId = '#form-signup';
-
 
     public function _before(FunctionalTester $I)
     {
@@ -19,24 +19,21 @@ class SignupCest
         $I->see('Signup', 'h1');
         $I->see('Please fill out the following fields to signup:');
         $I->submitForm($this->formId, []);
-        $I->seeValidationError('Username cannot be blank.');
-        $I->seeValidationError('Email cannot be blank.');
-        $I->seeValidationError('Password cannot be blank.');
-
+        $I->seeValidationError('Usuario no puede estar vacío.');
+        $I->seeValidationError('Correo Electrónico no puede estar vacío.');
+        $I->seeValidationError('Contraseña no puede estar vacío.');
     }
 
     public function signupWithWrongEmail(FunctionalTester $I)
     {
-        $I->submitForm(
-            $this->formId, [
-            'SignupForm[username]'  => 'tester',
-            'SignupForm[email]'     => 'ttttt',
-            'SignupForm[password]'  => 'tester_password',
-        ]
-        );
-        $I->dontSee('Username cannot be blank.', '.invalid-feedback');
-        $I->dontSee('Password cannot be blank.', '.invalid-feedback');
-        $I->see('Email is not a valid email address.', '.invalid-feedback');
+        $I->submitForm($this->formId, [
+            'SignupForm[username]' => 'tester',
+            'SignupForm[email]' => 'ttttt',
+            'SignupForm[password]' => 'tester_password',
+        ]);
+        $I->dontSee('Usuario no puede estar vacío.', '.invalid-feedback');
+        $I->dontSee('Contraseña no puede estar vacío.', '.invalid-feedback');
+        $I->see('Correo Electrónico no es una dirección de correo válida.', '.invalid-feedback');
     }
 
     public function signupSuccessfully(FunctionalTester $I)
@@ -47,10 +44,10 @@ class SignupCest
             'SignupForm[password]' => 'tester_password',
         ]);
 
-        $I->seeRecord('common\models\User', [
+        $I->seeRecord(User::class, [
             'username' => 'tester',
             'email' => 'tester.email@example.com',
-            'status' => \common\models\User::STATUS_INACTIVE
+            'status' => User::STATUS_INACTIVE,
         ]);
 
         $I->seeEmailIsSent();

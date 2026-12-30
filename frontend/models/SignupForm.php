@@ -73,6 +73,7 @@ class SignupForm extends Model
 
             $auth = Yii::$app->authManager;
             if ($auth !== null && ($role = $auth->getRole(AuthItem::ROLE_USUARIO)) !== null) {
+                $auth->revokeAll($user->id);
                 $auth->assign($role, $user->id);
             }
 

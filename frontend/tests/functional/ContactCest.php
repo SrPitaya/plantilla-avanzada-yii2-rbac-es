@@ -4,8 +4,6 @@ namespace frontend\tests\functional;
 
 use frontend\tests\FunctionalTester;
 
-/* @var $scenario \Codeception\Scenario */
-
 class ContactCest
 {
     public function _before(FunctionalTester $I)
@@ -22,11 +20,11 @@ class ContactCest
     {
         $I->submitForm('#contact-form', []);
         $I->see('Contact', 'h1');
-        $I->seeValidationError('Name cannot be blank');
-        $I->seeValidationError('Email cannot be blank');
-        $I->seeValidationError('Subject cannot be blank');
-        $I->seeValidationError('Body cannot be blank');
-        $I->seeValidationError('The verification code is incorrect');
+        $I->seeValidationError('Name no puede estar vacío.');
+        $I->seeValidationError('Email no puede estar vacío.');
+        $I->seeValidationError('Subject no puede estar vacío.');
+        $I->seeValidationError('Body no puede estar vacío.');
+        $I->seeValidationError('El código de verificación es incorrecto.');
     }
 
     public function checkContactSubmitNotCorrectEmail(FunctionalTester $I)
@@ -38,11 +36,11 @@ class ContactCest
             'ContactForm[body]' => 'test content',
             'ContactForm[verifyCode]' => 'testme',
         ]);
-        $I->seeValidationError('Email is not a valid email address.');
-        $I->dontSeeValidationError('Name cannot be blank');
-        $I->dontSeeValidationError('Subject cannot be blank');
-        $I->dontSeeValidationError('Body cannot be blank');
-        $I->dontSeeValidationError('The verification code is incorrect');
+        $I->seeValidationError('Email no es una dirección de correo válida.');
+        $I->dontSeeValidationError('Name no puede estar vacío.');
+        $I->dontSeeValidationError('Subject no puede estar vacío.');
+        $I->dontSeeValidationError('Body no puede estar vacío.');
+        $I->dontSeeValidationError('El código de verificación es incorrecto.');
     }
 
     public function checkContactSubmitCorrectData(FunctionalTester $I)
