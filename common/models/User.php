@@ -103,11 +103,6 @@ class User extends ActiveRecord implements IdentityInterface
         ];
     }
 
-    public function getStatusLabel(): string
-    {
-        return static::getStatusList()[$this->status] ?? Yii::t('app', 'Desconocido');
-    }
-
     public static function findIdentity($id)
     {
         return static::findOne(['id' => $id, 'status' => self::STATUS_ACTIVE]);

@@ -21,8 +21,8 @@ class UserForm extends Model
     public $username;
     public $email;
     public $password;
-    public $status = User::STATUS_ACTIVE;
-    public $role = AuthItem::ROLE_OPERADOR;
+    public $status;
+    public $role;
 
     private User $_user;
     private bool $_canManageRoles;

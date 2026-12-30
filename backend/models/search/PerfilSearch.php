@@ -39,7 +39,6 @@ class PerfilSearch extends Perfil
                     'nombre',
                     'apellido',
                     'fecha_nacimiento',
-                    'created_at',
                     'username' => [
                         'asc' => ['user.username' => SORT_ASC],
                         'desc' => ['user.username' => SORT_DESC],

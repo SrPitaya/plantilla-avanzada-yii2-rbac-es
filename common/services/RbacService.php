@@ -64,7 +64,6 @@ class RbacService
                 'label' => AuthItem::extractRoleLabel($role),
                 'description' => (string) $role->description,
                 'permissions' => $humanPerms,
-                'permissionsCount' => count($humanPerms),
                 'usersCount' => $usersCount,
                 'isProtected' => $isProtected,
                 'canEdit' => !$isProtected,

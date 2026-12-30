@@ -14,16 +14,6 @@ use yii\db\ActiveQuery;
  */
 class UserQuery extends ActiveQuery
 {
-    public function active(): self
-    {
-        return $this->andWhere(['user.status' => User::STATUS_ACTIVE]);
-    }
-
-    public function inactive(): self
-    {
-        return $this->andWhere(['user.status' => User::STATUS_INACTIVE]);
-    }
-
     /**
      * Filtra usuarios que poseen asignado un rol RBAC específico.
      */
