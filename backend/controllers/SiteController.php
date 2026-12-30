@@ -2,6 +2,7 @@
 
 namespace backend\controllers;
 
+use backend\services\DashboardService;
 use common\models\LoginForm;
 use common\rbac\AuthItem;
 use Yii;
@@ -15,6 +16,11 @@ use yii\web\Response;
  */
 class SiteController extends Controller
 {
+    public function __construct($id, $module, private readonly DashboardService $dashboardService, $config = [])
+    {
+        parent::__construct($id, $module, $config);
+    }
+
     public function behaviors(): array
     {
         return [
@@ -57,7 +63,14 @@ class SiteController extends Controller
 
     public function actionIndex(): string
     {
-        return $this->render('index');
+        $user = Yii::$app->user;
+
+        return $this->render('index', [
+            'username' => (string) $user->identity->username,
+            'roleLabel' => $user->identity->getPrimaryRoleLabel(),
+            'canManageRoles' => $user->can(AuthItem::PERM_MANAGE_ROLES),
+            'cards' => $this->dashboardService->getVisibleCards($user),
+        ]);
     }
 
     public function actionLogin()
@@ -69,15 +82,13 @@ class SiteController extends Controller
         $this->layout = 'blank';
 
         $model = new LoginForm();
-        if ($model->load(Yii::$app->request->post()) && $model->loginAdmin()) {
+        if ($model->load($this->request->post()) && $model->loginAdmin()) {
             return $this->goBack();
         }
 
         $model->password = '';
 
-        return $this->render('login', [
-            'model' => $model,
-        ]);
+        return $this->render('login', ['model' => $model]);
     }
 
     public function actionLogout(): Response

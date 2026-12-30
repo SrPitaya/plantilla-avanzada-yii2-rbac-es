@@ -1,6 +1,5 @@
 <?php
 
-use common\rbac\AuthItem;
 use yii\bootstrap5\Html;
 use yii\widgets\DetailView;
 
@@ -15,9 +14,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
-        <?php if (Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])): ?>
-            <?= Html::a('Editar Mi Perfil', ['editar-mi-perfil'], ['class' => 'btn btn-primary']) ?>
-        <?php endif; ?>
+        <?= Html::a('Editar Mi Perfil', ['editar-mi-perfil'], ['class' => 'btn btn-primary']) ?>
     </p>
 
     <?= DetailView::widget([

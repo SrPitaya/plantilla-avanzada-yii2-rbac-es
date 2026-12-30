@@ -33,14 +33,12 @@ class PerfilController extends BaseAdminController
 
     public function actionMiPerfil()
     {
-        $model = Perfil::find()->byUser((int) Yii::$app->user->id)->one();
+        $model = $this->perfilService->findByUser((int) Yii::$app->user->id);
         if ($model === null) {
             return $this->redirect(['editar-mi-perfil']);
         }
 
-        if (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
-            throw new ForbiddenHttpException('No tienes permiso para ver este perfil.');
-        }
+        $this->assertOwnerAccess($model, 'No tienes permiso para ver este perfil.');
 
         return $this->render('mi-perfil', ['model' => $model]);
     }
@@ -48,21 +46,17 @@ class PerfilController extends BaseAdminController
     public function actionEditarMiPerfil()
     {
         $userId = (int) Yii::$app->user->id;
-        $model = Perfil::find()->byUser($userId)->one();
-        $isNew = $model === null;
+        $model = $this->perfilService->findOrNewForUser($userId);
+        $isNew = $model->isNewRecord;
 
-        if ($isNew) {
-            $model = new Perfil(['user_id' => $userId]);
-        } elseif (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
-            throw new ForbiddenHttpException('Solo el propietario del perfil puede editarlo.');
+        if (!$isNew) {
+            $this->assertOwnerAccess($model, 'Solo el propietario del perfil puede editarlo.');
         }
 
-        if ($this->request->isPost && $model->load($this->request->post())) {
-            $model->user_id = $userId;
-            if ($model->save()) {
-                Yii::$app->session->setFlash('success', $isNew ? 'Tu perfil se creó correctamente.' : 'Tu perfil se actualizó correctamente.');
-                return $this->redirect(['mi-perfil']);
-            }
+        if ($this->request->isPost && $this->perfilService->saveOwn($model, $userId, $this->request->post())) {
+            $message = $isNew ? 'Tu perfil se creó correctamente.' : 'Tu perfil se actualizó correctamente.';
+            Yii::$app->session->setFlash('success', $message);
+            return $this->redirect(['mi-perfil']);
         }
 
         return $this->render('editar-mi-perfil', ['model' => $model]);
@@ -123,12 +117,19 @@ class PerfilController extends BaseAdminController
         return $this->redirect(['index']);
     }
 
+    private function assertOwnerAccess(Perfil $model, string $message): void
+    {
+        if (!Yii::$app->user->can(AuthItem::PERM_MANAGE_OWN_PERFIL, ['model' => $model])) {
+            throw new ForbiddenHttpException($message);
+        }
+    }
+
     protected function findModel(int $id): Perfil
     {
         if (($model = Perfil::findOne(['id' => $id])) !== null) {
             return $model;
         }
 
-        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        throw new NotFoundHttpException('La página solicitada no existe.');
     }
 }

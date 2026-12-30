@@ -6,7 +6,6 @@ use backend\models\search\GeneroSearch;
 use common\models\Genero;
 use common\rbac\AuthItem;
 use Yii;
-use yii\db\IntegrityException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -63,12 +62,14 @@ class GeneroController extends BaseAdminController
 
     public function actionDelete(int $id): Response
     {
-        try {
-            $this->findModel($id)->delete();
-            Yii::$app->session->setFlash('success', 'Género eliminado correctamente.');
-        } catch (IntegrityException $e) {
+        $model = $this->findModel($id);
+        if ($model->getPerfiles()->exists()) {
             Yii::$app->session->setFlash('error', 'No se puede eliminar este género porque está asignado a uno o más perfiles.');
+            return $this->redirect(['index']);
         }
+
+        $model->delete();
+        Yii::$app->session->setFlash('success', 'Género eliminado correctamente.');
 
         return $this->redirect(['index']);
     }
@@ -79,6 +80,6 @@ class GeneroController extends BaseAdminController
             return $model;
         }
 
-        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        throw new NotFoundHttpException('La página solicitada no existe.');
     }
 }

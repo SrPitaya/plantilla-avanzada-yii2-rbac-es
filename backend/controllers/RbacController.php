@@ -57,7 +57,7 @@ class RbacController extends BaseAdminController
     public function actionUpdate(string $name)
     {
         $role = $this->findRole($name);
-        if (in_array($role->name, AuthItem::protectedRoles(), true)) {
+        if (AuthItem::isProtectedRole($role->name)) {
             Yii::$app->session->setFlash('warning', 'El rol de Super Administrador está protegido para mantener la seguridad del sistema.');
             return $this->redirect(['index']);
         }
@@ -89,9 +89,9 @@ class RbacController extends BaseAdminController
 
     protected function findRole(string $name)
     {
-        $role = Yii::$app->authManager->getRole($name);
+        $role = $this->rbacService->findRole($name);
         if ($role === null) {
-            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+            throw new NotFoundHttpException('La página solicitada no existe.');
         }
 
         return $role;

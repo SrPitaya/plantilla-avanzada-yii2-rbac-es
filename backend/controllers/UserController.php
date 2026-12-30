@@ -90,6 +90,6 @@ class UserController extends BaseAdminController
             return $model;
         }
 
-        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        throw new NotFoundHttpException('La página solicitada no existe.');
     }
 }

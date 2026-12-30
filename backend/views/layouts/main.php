@@ -4,12 +4,10 @@
 /** @var string $content */
 
 use backend\assets\AppAsset;
-use common\rbac\AuthItem;
+use backend\widgets\AdminNavbar;
 use common\widgets\Alert;
 use yii\bootstrap5\Breadcrumbs;
 use yii\bootstrap5\Html;
-use yii\bootstrap5\Nav;
-use yii\bootstrap5\NavBar;
 
 AppAsset::register($this);
 ?>
@@ -27,51 +25,7 @@ AppAsset::register($this);
 <?php $this->beginBody() ?>
 
 <header>
-    <?php
-    NavBar::begin([
-        'brandLabel' => 'Yii2 Panel',
-        'brandUrl' => Yii::$app->homeUrl,
-        'options' => [
-            'class' => 'navbar navbar-expand-lg navbar-dark bg-dark fixed-top',
-        ],
-    ]);
-
-    $user = Yii::$app->user;
-    $menuItems = [
-        ['label' => 'Inicio', 'url' => ['/site/index']],
-        ['label' => 'Usuarios', 'url' => ['/user/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_USERS)],
-        ['label' => 'Perfiles', 'url' => ['/perfil/index'], 'visible' => $user->can(AuthItem::PERM_VIEW_PERFILES)],
-        ['label' => 'Roles y Permisos', 'url' => ['/rbac/index'], 'visible' => $user->can(AuthItem::PERM_MANAGE_ROLES)],
-        ['label' => 'Mi Perfil', 'url' => ['/perfil/mi-perfil'], 'visible' => !$user->isGuest],
-        [
-            'label' => 'Sitio Público',
-            'url' => Yii::$app->urlManagerFrontend->createAbsoluteUrl(['/site/index']),
-            'linkOptions' => ['target' => '_blank', 'rel' => 'noopener'],
-        ],
-    ];
-
-    echo Nav::widget([
-        'options' => ['class' => 'navbar-nav me-auto mb-2 mb-lg-0'],
-        'items' => $menuItems,
-    ]);
-
-    if ($user->isGuest) {
-        echo Html::tag(
-            'div',
-            Html::a('Iniciar Sesión', ['/site/login'], ['class' => 'btn btn-link text-decoration-none text-light text-nowrap']),
-            ['class' => 'd-flex']
-        );
-    } else {
-        echo Html::beginForm(['/site/logout'], 'post', ['class' => 'd-flex'])
-            . Html::submitButton(
-                'Cerrar sesión (' . Html::encode($user->identity->username) . ')',
-                ['class' => 'btn btn-link logout text-decoration-none text-light text-nowrap']
-            )
-            . Html::endForm();
-    }
-
-    NavBar::end();
-    ?>
+    <?= AdminNavbar::widget() ?>
 </header>
 
 <main role="main" class="flex-shrink-0">

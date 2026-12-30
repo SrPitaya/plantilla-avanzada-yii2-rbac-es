@@ -1,6 +1,5 @@
 <?php
 
-use common\models\Genero;
 use yii\bootstrap5\ActiveForm;
 use yii\bootstrap5\Html;
 
@@ -17,16 +16,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php $form = ActiveForm::begin(); ?>
 
-    <?= $form->field($model, 'nombre')->textInput(['maxlength' => true]) ?>
-
-    <?= $form->field($model, 'apellido')->textInput(['maxlength' => true]) ?>
-
-    <?= $form->field($model, 'fecha_nacimiento')->input('date') ?>
-
-    <?= $form->field($model, 'genero_id')->dropDownList(
-        Genero::getLista(),
-        ['prompt' => 'Selecciona un género...']
-    ) ?>
+    <?= $this->render('_fields', ['form' => $form, 'model' => $model]) ?>
 
     <div class="form-group mt-3">
         <?= Html::submitButton(

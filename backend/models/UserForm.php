@@ -99,28 +99,14 @@ class UserForm extends Model
 
     public function rules(): array
     {
-        $userId = $this->_user->id;
-
         return [
             [['username', 'email'], 'trim'],
             [['username', 'email', 'status'], 'required'],
             ['username', 'string', 'min' => 2, 'max' => 255],
-            [
-                'username',
-                'unique',
-                'targetClass' => User::class,
-                'filter' => $userId ? ['<>', 'id', $userId] : null,
-                'message' => 'Este nombre de usuario ya está en uso.',
-            ],
+            $this->uniqueUserRule('username', 'Este nombre de usuario ya está en uso.'),
             ['email', 'email'],
             ['email', 'string', 'max' => 255],
-            [
-                'email',
-                'unique',
-                'targetClass' => User::class,
-                'filter' => $userId ? ['<>', 'id', $userId] : null,
-                'message' => 'Este correo electrónico ya está registrado.',
-            ],
+            $this->uniqueUserRule('email', 'Este correo electrónico ya está registrado.'),
             ['password', 'required', 'on' => self::SCENARIO_CREATE],
             ['password', 'string', 'min' => Yii::$app->params['user.passwordMinLength'] ?? 8, 'skipOnEmpty' => true],
             ['status', 'in', 'range' => array_keys(User::getStatusList())],
@@ -128,6 +114,20 @@ class UserForm extends Model
             ['role', 'default', 'value' => ''],
             ['role', 'in', 'range' => array_keys($this->getAssignableRoles()), 'skipOnEmpty' => true, 'message' => 'No tienes permisos para asignar ese rol.'],
             ['role', 'validateSelfRoleProtection', 'on' => self::SCENARIO_UPDATE],
+        ];
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private function uniqueUserRule(string $attribute, string $message): array
+    {
+        return [
+            $attribute,
+            'unique',
+            'targetClass' => User::class,
+            'filter' => $this->_user->id ? ['<>', 'id', $this->_user->id] : null,
+            'message' => $message,
         ];
     }
 

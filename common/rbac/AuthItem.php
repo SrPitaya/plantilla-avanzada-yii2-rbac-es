@@ -50,6 +50,11 @@ final class AuthItem
         ];
     }
 
+    public static function isProtectedRole(string $roleName): bool
+    {
+        return in_array($roleName, self::protectedRoles(), true);
+    }
+
     /**
      * Catálogo de permisos asignables desde la interfaz de checkboxes,
      * agrupados por módulo en lenguaje natural en español.

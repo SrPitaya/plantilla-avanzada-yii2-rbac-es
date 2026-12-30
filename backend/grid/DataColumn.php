@@ -11,7 +11,9 @@ namespace backend\grid;
  */
 class DataColumn extends \yii\grid\DataColumn
 {
-    public $filterInputOptions = ['class' => 'form-control form-control-sm', 'id' => null];
+    private const DEFAULT_TEXT_FILTER = ['class' => 'form-control form-control-sm', 'id' => null];
+
+    public $filterInputOptions = self::DEFAULT_TEXT_FILTER;
 
     /**
      * Opciones por defecto aplicadas automáticamente cuando `$filter` es un arreglo o booleano.
@@ -26,7 +28,7 @@ class DataColumn extends \yii\grid\DataColumn
 
     protected function renderFilterCellContent()
     {
-        if ((is_array($this->filter) || $this->format === 'boolean') && $this->filterInputOptions === ['class' => 'form-control form-control-sm', 'id' => null]) {
+        if ((is_array($this->filter) || $this->format === 'boolean') && $this->filterInputOptions === self::DEFAULT_TEXT_FILTER) {
             $this->filterInputOptions = $this->selectFilterInputOptions;
         }
 

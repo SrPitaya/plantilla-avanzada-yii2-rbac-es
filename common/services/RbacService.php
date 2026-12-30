@@ -13,37 +13,33 @@ use yii\rbac\Role;
 
 /**
  * Servicio de orquestación para el RBAC universal sobre `yii\rbac\DbManager`.
- * Centraliza lectura (optimizada sin queries en bucle), creación, actualización y borrado seguro.
+ * Escrito en bloques secuenciales claros, sin subfragmentar operaciones triviales.
  */
 class RbacService
 {
-    private ?ManagerInterface $auth;
-
-    public function __construct(?ManagerInterface $auth = null)
+    public function __construct(private readonly ?ManagerInterface $auth = null)
     {
-        $this->auth = $auth;
     }
 
-    private function auth(): ManagerInterface
+    public function findRole(string $name): ?Role
     {
-        return $this->auth ?? Yii::$app->authManager;
+        return $this->auth()->getRole($name);
     }
 
     /**
-     * Resumen estructurado de roles en O(1) consultas SQL (sin queries dentro del foreach).
+     * Resumen estructurado de roles en O(1) consultas SQL (sin queries dentro del bucle).
      *
      * @return array<int, array<string, mixed>>
      */
     public function getRolesOverview(): array
     {
         $auth = $this->auth();
-        $assignableLabels = AuthItem::assignablePermissions();
         $roles = AuthItem::sortRoles($auth->getRoles());
+        $assignableLabels = AuthItem::assignablePermissions();
 
         $assignmentTable = $auth instanceof DbManager ? $auth->assignmentTable : '{{%auth_assignment}}';
         $itemChildTable = $auth instanceof DbManager ? $auth->itemChildTable : '{{%auth_item_child}}';
 
-        // 1 sola consulta GROUP BY para conteo de usuarios por rol
         $userCounts = (new Query())
             ->select(['cnt' => 'COUNT(*)'])
             ->from($assignmentTable)
@@ -51,7 +47,6 @@ class RbacService
             ->indexBy('item_name')
             ->column();
 
-        // 1 sola consulta para todos los hijos (permisos por rol), agrupados con ArrayHelper::map()
         $childRows = (new Query())
             ->select(['parent', 'child'])
             ->from($itemChildTable)
@@ -60,13 +55,9 @@ class RbacService
 
         $overview = [];
         foreach ($roles as $role) {
-            $humanPerms = array_values(array_intersect_key(
-                $assignableLabels,
-                $childrenByParent[$role->name] ?? []
-            ));
-
+            $humanPerms = array_values(array_intersect_key($assignableLabels, $childrenByParent[$role->name] ?? []));
             $usersCount = (int) ($userCounts[$role->name] ?? 0);
-            $isProtected = in_array($role->name, AuthItem::protectedRoles(), true);
+            $isProtected = AuthItem::isProtectedRole($role->name);
 
             $overview[] = [
                 'name' => $role->name,
@@ -116,7 +107,7 @@ class RbacService
      */
     public function saveRole(?Role $existingRole, string $label, string $description, array $permissions): Role
     {
-        if ($existingRole !== null && in_array($existingRole->name, AuthItem::protectedRoles(), true)) {
+        if ($existingRole !== null && AuthItem::isProtectedRole($existingRole->name)) {
             throw new \DomainException('El rol de Super Administrador está protegido y no puede modificarse.');
         }
 
@@ -127,8 +118,7 @@ class RbacService
         }
 
         if ($existingRole === null) {
-            $slug = $this->generateUniqueSlug($label);
-            $role = $auth->createRole($slug);
+            $role = $auth->createRole($this->generateUniqueSlug($label));
             $role->description = $description;
             $role->data = ['label' => $label];
             $auth->add($role);
@@ -141,8 +131,7 @@ class RbacService
         }
 
         foreach ($selected as $permName) {
-            $perm = $auth->getPermission($permName);
-            if ($perm !== null) {
+            if (($perm = $auth->getPermission($permName)) !== null) {
                 $auth->addChild($role, $perm);
             }
         }
@@ -157,7 +146,7 @@ class RbacService
      */
     public function deleteRole(Role $role): void
     {
-        if (in_array($role->name, AuthItem::protectedRoles(), true)) {
+        if (AuthItem::isProtectedRole($role->name)) {
             throw new \DomainException('No se puede eliminar un rol base protegido.');
         }
 
@@ -193,20 +182,20 @@ class RbacService
         $auth->assign($role, $userId);
     }
 
+    private function auth(): ManagerInterface
+    {
+        return $this->auth ?? Yii::$app->authManager;
+    }
+
     private function generateUniqueSlug(string $label): string
     {
         $auth = $this->auth();
-        $base = Inflector::slug($label, '_');
-        if ($base === '') {
-            $base = 'rol';
-        }
-        $base = substr($base, 0, 50);
+        $base = substr(Inflector::slug($label, '_') ?: 'rol', 0, 50);
 
         $candidate = $base;
         $i = 2;
         while ($auth->getRole($candidate) !== null || $auth->getPermission($candidate) !== null) {
-            $candidate = $base . '_' . $i;
-            $i++;
+            $candidate = $base . '_' . $i++;
         }
 
         return $candidate;

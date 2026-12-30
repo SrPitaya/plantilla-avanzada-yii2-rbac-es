@@ -1,7 +1,5 @@
 <?php
 
 return [
-    // Traducciones personalizadas de la aplicación (es-ES)
-    'Incorrect username or password.' => 'Usuario o contraseña incorrectos.',
-    'The requested page does not exist.' => 'La página solicitada no existe.',
+    // sourceLanguage y language están en 'es-ES'; agrega traducciones aquí solo si habilitas otros idiomas.
 ];
