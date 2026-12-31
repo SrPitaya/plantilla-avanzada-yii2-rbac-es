@@ -144,7 +144,12 @@ class User extends ActiveRecord implements IdentityInterface
             return false;
         }
 
-        $timestamp = (int) substr($token, strrpos($token, '_') + 1);
+        $pos = strrpos($token, '_');
+        if ($pos === false) {
+            return false;
+        }
+
+        $timestamp = (int) substr($token, $pos + 1);
         $expire = Yii::$app->params['user.passwordResetTokenExpire'];
 
         return $timestamp + $expire >= time();
